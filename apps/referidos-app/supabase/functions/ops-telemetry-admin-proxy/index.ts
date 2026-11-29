@@ -14,6 +14,14 @@ const ALLOWED_ACTIONS = new Set([
   "fetch_dlq_purge_events",
 ]);
 
+const OPS_ORIGIN = "https://ymhaveuksdzlfuecvkmx.supabase.co";
+const OPS_DIAGNOSTIC_TABLE = "support_apps";
+const RUNTIME_ENVIRONMENTS = new Map([
+  ["https://btvrtxdizqsqrzdsgvsj.supabase.co", "dev"],
+  ["https://iegjfeaadayfvqockwov.supabase.co", "staging"],
+  ["https://ztcsrfwvjgqnmhnlpeye.supabase.co", "prod"],
+]);
+
 function asString(value: unknown, fallback = "") {
   if (typeof value !== "string") return fallback;
   const normalized = value.trim();
@@ -41,24 +49,69 @@ function normalizeOffset(value: unknown, fallback = 0) {
 
 const opsUrl = asString(Deno.env.get("SUPPORT_OPS_URL"));
 const opsSecretKey = asString(Deno.env.get("SUPPORT_OPS_SECRET_KEY"));
+const validOpsUrl = /^https?:\/\//i.test(opsUrl) && URL.canParse(opsUrl);
+const opsRoleDiagnosticEnabled = Deno.env.get("SUPPORT_OPS_ROLE_DIAGNOSTIC_ENABLED") === "true";
+const runtimeOrigin = asString(Deno.env.get("SUPABASE_URL")).replace(/\/$/, "");
 
 function ensureEnv() {
-  if (!opsUrl || !opsSecretKey) {
+  if (!validOpsUrl || !opsSecretKey) {
     return {
       ok: false,
       error: "missing_ops_env",
-      detail: "Missing SUPPORT_OPS_URL/SUPPORT_OPS_SECRET_KEY in runtime project.",
+      detail: "Invalid or missing SUPPORT_OPS_URL/SUPPORT_OPS_SECRET_KEY in runtime project.",
     };
   }
   return { ok: true };
 }
 
-const opsAdmin = createClient(opsUrl || "https://invalid.local", opsSecretKey || "invalid", {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
+const opsAdmin = createClient(
+  validOpsUrl ? opsUrl : "https://invalid.local",
+  validOpsUrl && opsSecretKey ? opsSecretKey : "invalid",
+  {
+    db: { schema: "public" },
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: {
+      fetch: (input, init) => {
+        const method = init?.method ?? (input instanceof Request ? input.method : undefined);
+        if (method !== "HEAD") return fetch(input, init);
+
+        const target = new URL(input instanceof Request ? input.url : input.toString());
+        if (target.origin !== OPS_ORIGIN || target.pathname !== `/rest/v1/${OPS_DIAGNOSTIC_TABLE}`) {
+          return Promise.reject(new Error("invalid_ops_diagnostic_target"));
+        }
+        return fetch(input, { ...init, redirect: "error", cache: "no-store" });
+      },
+    },
   },
-});
+);
+
+async function diagnoseOpsServiceRole(cors: Record<string, string>) {
+  const environment = RUNTIME_ENVIRONMENTS.get(runtimeOrigin) ?? null;
+  const headers = { ...cors, "Cache-Control": "no-store" };
+  const unconfirmed = { environment, ok: false, service_role_confirmed: false };
+
+  if (!environment || !opsSecretKey || opsUrl.replace(/\/$/, "") !== OPS_ORIGIN) {
+    return jsonResponse({ ...unconfirmed, error: "diagnostic_configuration_invalid" }, 503, headers);
+  }
+
+  try {
+    // The operator verifies the SELECT ACL before enabling this action in each runtime.
+    const { error, status } = await opsAdmin.from(OPS_DIAGNOSTIC_TABLE)
+      .select("id", { head: true })
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(5_000));
+    if (!error && (status === 200 || status === 206)) {
+      return jsonResponse({ environment, ok: true, service_role_confirmed: true }, 200, headers);
+    }
+  } catch {
+    // Suppress upstream errors so the response cannot disclose request or credential details.
+  }
+
+  return jsonResponse({ ...unconfirmed, error: "ops_privilege_unconfirmed" }, 502, headers);
+}
 
 async function handleAction(action: string, payload: JsonObject) {
   switch (action) {
@@ -139,11 +192,6 @@ serve(async (req) => {
     return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, cors);
   }
 
-  const envCheck = ensureEnv();
-  if (!envCheck.ok) {
-    return jsonResponse(envCheck, 500, cors);
-  }
-
   const authHeader = req.headers.get("authorization") ?? "";
   const token = authHeader.replace("Bearer ", "").trim();
   if (!token) {
@@ -165,7 +213,9 @@ serve(async (req) => {
 
   const body = asObject(await req.json().catch(() => ({})));
   const action = asString(body.action);
-  const payload = asObject(body.payload);
+  if (opsRoleDiagnosticEnabled && action === "diagnose_ops_service_role") {
+    return await diagnoseOpsServiceRole(cors);
+  }
 
   if (!action || !ALLOWED_ACTIONS.has(action)) {
     return jsonResponse(
@@ -179,6 +229,12 @@ serve(async (req) => {
     );
   }
 
+  const envCheck = ensureEnv();
+  if (!envCheck.ok) {
+    return jsonResponse(envCheck, 500, cors);
+  }
+
+  const payload = asObject(body.payload);
   try {
     const data = await handleAction(action, payload);
     return jsonResponse(
