@@ -71,6 +71,16 @@ jobs:
           --allow-env=VERSIONING_OPS_URL,VERSIONING_OPS_SECRET_KEY,OBS_RELEASE_SYNC_TOKEN,OBS_RELEASE_SYNC_URL_STAGING,OBS_RELEASE_SYNC_TENANT_HINT
           tooling/versioning/deploy-callback-integration/obs_release_sync_test.ts
 
+      - name: Exercise the OPS service role diagnostic
+        env:
+          DENO_NO_UPDATE_CHECK: "1"
+        run: >-
+          node node_modules/deno/bin.cjs test --no-config --no-lock --no-remote --no-npm --no-prompt
+          --allow-read=apps/referidos-app/supabase/functions/ops-telemetry-admin-proxy/index.ts
+          --import-map=tooling/versioning/ops-role-diagnostic-integration/imports.json
+          --allow-env=SUPABASE_URL,SUPPORT_OPS_URL,SUPPORT_OPS_SECRET_KEY,SUPPORT_OPS_ROLE_DIAGNOSTIC_ENABLED
+          tooling/versioning/ops-role-diagnostic-integration/handler_test.ts
+
   versioning-postgres:
     name: Versioning PostgreSQL
     runs-on: ubuntu-24.04
