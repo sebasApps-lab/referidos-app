@@ -71,6 +71,22 @@ jobs:
           --allow-env=VERSIONING_OPS_URL,VERSIONING_OPS_SECRET_KEY,OBS_RELEASE_SYNC_TOKEN,OBS_RELEASE_SYNC_URL_STAGING,OBS_RELEASE_SYNC_TENANT_HINT
           tooling/versioning/deploy-callback-integration/obs_release_sync_test.ts
 
+      - name: Check JWT verification for the OPS diagnostic proxy
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          supabase = Path("apps/referidos-app/supabase")
+          slug = "ops-telemetry-admin-proxy"
+          with (supabase / "config.toml").open("rb") as file:
+              project = tomllib.load(file)
+          with (supabase / "functions" / slug / "config.toml").open("rb") as file:
+              function = tomllib.load(file)
+          if project["functions"][slug].get("verify_jwt") is not True or function.get("verify_jwt") is not True:
+              raise SystemExit("OPS diagnostic proxy must declare verify_jwt = true in both TOML files.")
+          PY
+
       - name: Exercise the OPS service role diagnostic
         env:
           DENO_NO_UPDATE_CHECK: "1"

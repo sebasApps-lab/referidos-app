@@ -42,7 +42,9 @@ La consulta revisa los permisos de tabla y columna, incluida la herencia entre r
 
 ## Configuración JWT verificada
 
-El 29 de noviembre de 2026, Supabase DEV reportó `ops-telemetry-admin-proxy` activo en versión 1, con `verify_jwt = true` y sin import map. En el commit `53022ea`, el archivo de configuración carecía de un bloque para ese proxy. Los valores `false` correspondían a otras funciones, entre ellas `ops-telemetry-sync-dispatch`. La configuración ahora declara `true` explícitamente para el proxy. La verificación JWT de la plataforma y la comprobación del perfil admin del handler son controles separados. La opción `--no-verify-jwt` prevalece sobre el archivo. [Configuración JWT de Supabase](https://supabase.com/docs/guides/local-development/cli/config#functionsfunction_nameverify_jwt)
+El 29 de noviembre de 2026, Supabase DEV reportó `ops-telemetry-admin-proxy` activo en versión 1, con `verify_jwt = true` y sin import map. En `7cece5f`, el TOML del proyecto declaraba `true` para el proxy y el TOML dentro de la carpeta de la función declaraba `false`. Ambos archivos ahora declaran `true`. CI comprueba los dos valores.
+
+Supabase CLI 3.4.0 toma `verify_jwt` de la sección `[functions.ops-telemetry-admin-proxy]` del documento de proyecto localizado mediante `--workdir` y la configuración del destino si existe un overlay. El TOML dentro de la carpeta de la función queda fuera de esa resolución. Al usar `apps/referidos-app` como workdir, la CLI selecciona su `supabase/config.toml`, que carece de overlays para DEV, pero la validación se detiene por la sección heredada `[inbucket]`. Los comandos siguientes usan copias aisladas con un TOML mínimo, `verify_jwt = true` explícito y sin overlays. Ese valor se incluye en los metadatos enviados por `--use-api`. El argumento `--no-verify-jwt` prevalece sobre el archivo. [Carga de la configuración en CLI 3.4.0](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/shared/functions/deploy.ts#L2368-L2431) · [Resolución de JWT](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/shared/functions/deploy.ts#L1991-L2000) · [Metadatos de despliegue](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/shared/functions/deploy.ts#L1125-L1141)
 
 ## Ventana de prueba exclusiva de DEV
 
@@ -53,39 +55,48 @@ El destino es **DEV `btvrtxdizqsqrzdsgvsj`** y la única función autorizable en
 - Mediante el MCP de DEV, comprueba que el proxy sigue en versión 1, `ACTIVE`, con `verify_jwt = true`, `import_map = false` y hash de bundle `3be610379a99fdb61368666c2c59bd97da155f770cd229baaa8292c149229fd8`. Los dos archivos de fuente de esa versión coinciden con `1d69d95`, salvando los finales de línea. Si cambia la versión, el hash o la configuración, detén la ventana y vuelve a verificar la fuente activa para preparar su recuperación.
 - En **Edge Functions → Secrets** de DEV confirma que el indicador `SUPPORT_OPS_ROLE_DIAGNOSTIC_ENABLED` está ausente. Si ya existe, detén la preparación hasta confirmar el estado que se debe restaurar. Verifica que existan los nombres `SUPPORT_OPS_URL` y `SUPPORT_OPS_SECRET_KEY` sin abrir sus valores.
 - Desde la sesión admin de DEV, confirma que funcionan el resumen y el detalle de DLQ. Registra los estados HTTP. Ejecuta el SQL de ACL en Referidos OPS inmediatamente antes de la ventana y guarda hora, permisos efectivos y conjunto de roles. Durante la comprobación deben quedar suspendidos los cambios de ACL, roles y esquema del recurso.
-- En PowerShell, desde el worktree de la rama de revisión, prepara una copia local del código previamente verificado. Confirma que el SHA actual coincide con el commit aprobado en el PR, que CI pasó y que el directorio de trabajo no contiene cambios en el proxy, su dependencia ni el TOML.
+- En PowerShell, desde el worktree de la rama de revisión, confirma que HEAD es el SHA aprobado con CI en verde. Prepara dos copias locales, una para ese SHA y otra para la versión anterior. El archivo de Git incluye sólo el código del proxy y su dependencia. Cada copia recibe su propio TOML de proyecto. `supabase config validate` sólo verifica los archivos locales. Detente si alguna validación falla.
 
 ```powershell
 $devRef = 'btvrtxdizqsqrzdsgvsj'
 $proxy = 'ops-telemetry-admin-proxy'
 $flag = 'SUPPORT_OPS_ROLE_DIAGNOSTIC_ENABLED'
 $repo = (git rev-parse --show-toplevel).Trim()
-$app = Join-Path $repo 'apps/referidos-app'
-$backup = Join-Path (Split-Path -Parent $repo) ('dev-dlq-proxy-v1-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-New-Item -ItemType Directory -Path $backup -ErrorAction Stop | Out-Null
-$zip = Join-Path $backup 'verified-source.zip'
+$approved = (git rev-parse HEAD).Trim()
+$previous = '1d69d95849c30cafcc889a1dc6a4bdc5628e5546'
+$prepRoot = Join-Path (Split-Path -Parent $repo) ('dev-dlq-proxy-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $prepRoot -ErrorAction Stop | Out-Null
 $paths = @(
-  'apps/referidos-app/supabase/config.toml',
   'apps/referidos-app/supabase/functions/ops-telemetry-admin-proxy/index.ts',
   'apps/referidos-app/supabase/functions/_shared/support.ts'
 )
-git archive --format=zip "--output=$zip" 1d69d95849c30cafcc889a1dc6a4bdc5628e5546 -- @paths
-if ($LASTEXITCODE -ne 0) { throw 'Falló la preparación de la copia de reversión' }
-Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $backup 'source') -ErrorAction Stop
-$rollbackApp = Join-Path $backup 'source/apps/referidos-app'
-Add-Content -LiteralPath (Join-Path $rollbackApp 'supabase/config.toml') -Value @'
+function New-ProxyWorkdir([string]$name, [string]$revision) {
+  $zip = Join-Path $prepRoot "$name.zip"
+  $destination = Join-Path $prepRoot $name
+  git -C $repo archive --format=zip "--output=$zip" $revision -- @paths
+  if ($LASTEXITCODE -ne 0) { throw "Falló la preparación de $name" }
+  Expand-Archive -LiteralPath $zip -DestinationPath $destination -ErrorAction Stop
+  $workdir = Join-Path $destination 'apps/referidos-app'
+  Set-Content -LiteralPath (Join-Path $workdir 'supabase/config.toml') -Encoding Ascii -ErrorAction Stop -Value @'
+project_id = "referidos-app"
 
 [functions.ops-telemetry-admin-proxy]
 verify_jwt = true
 '@
+  supabase config validate --workdir $workdir --output-format json | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw "Configuración inválida en $name" }
+  return $workdir
+}
+$deployApp = New-ProxyWorkdir -name 'candidate' -revision $approved
+$rollbackApp = New-ProxyWorkdir -name 'rollback' -revision $previous
 ```
 
 ### 2. Despliega sólo el proxy y verifica los metadatos
 
-Con autorización, ejecuta el comando desde el directorio de la aplicación que contiene el TOML revisado. El nombre de la función y el destino DEV son obligatorios. Usa `--use-api` para empaquetar sin Docker. Omite `--no-verify-jwt` y `--prune`. [CLI de Edge Functions](https://supabase.com/docs/reference/cli/supabase-functions-deploy)
+Con autorización, ejecuta el comando con la copia candidata validada. El nombre de la función y el destino DEV son obligatorios. Usa `--use-api` para empaquetar sin Docker. Omite `--no-verify-jwt` y `--prune`. [CLI de Edge Functions](https://supabase.com/docs/reference/cli/supabase-functions-deploy)
 
 ```powershell
-supabase functions deploy $proxy "--remote=$devRef" --workdir $app --use-api
+supabase functions deploy $proxy "--remote=$devRef" --workdir $deployApp --use-api
 if ($LASTEXITCODE -ne 0) { throw 'Falló el despliegue del proxy de DEV' }
 ```
 
@@ -94,7 +105,7 @@ Verifica por MCP o Dashboard la versión nueva, `ACTIVE` y `verify_jwt = true`. 
 ### 3. Habilita, invoca y coteja OPS
 
 ```powershell
-supabase secrets set "${flag}=true" "--remote=$devRef" --workdir $app
+supabase secrets set "${flag}=true" "--remote=$devRef" --workdir $deployApp
 if ($LASTEXITCODE -ne 0) { throw 'No se confirmó la activación del indicador de DEV' }
 ```
 
@@ -129,7 +140,7 @@ Exige HTTP 200 con `environment: "dev"`, `ok: true` y `service_role_confirmed: t
 Quita el indicador también si se interrumpe la prueba o falla una validación. Desde la sesión admin de DEV, confirma HTTP 400 `unsupported_action` y comprueba que resumen y detalle conservan sus resultados esperados. Vuelve a confirmar `verify_jwt = true`.
 
 ```powershell
-supabase secrets unset $flag "--remote=$devRef" --workdir $app
+supabase secrets unset $flag "--remote=$devRef" --workdir $deployApp
 if ($LASTEXITCODE -ne 0) { throw 'No se confirmó el retiro del indicador de DEV' }
 ```
 
@@ -140,7 +151,7 @@ supabase functions deploy $proxy "--remote=$devRef" --workdir $rollbackApp --use
 if ($LASTEXITCODE -ne 0) { throw 'Falló la reversión del proxy de DEV' }
 ```
 
-La reversión publica una versión nueva con la fuente anterior. El bundle recompilado puede tener un hash distinto porque las dependencias remotas se resuelven de nuevo. Verifica fuente y metadatos por MCP, confirma la ausencia del indicador, comprueba que una sesión no admin sigue denegada y valida resumen y detalle con el admin de DEV. Si la ACL de OPS se apartó del preflight, documenta la diferencia para revisión.
+La reversión publica una versión nueva con la fuente anterior. La copia contiene el TOML de proyecto con `verify_jwt = true` explícito y el comando selecciona esa copia mediante `--workdir`. El bundle recompilado puede tener un hash distinto porque las dependencias remotas se resuelven de nuevo. Verifica fuente y metadatos por MCP, confirma la ausencia del indicador, comprueba que una sesión no admin sigue denegada y valida resumen y detalle con el admin de DEV. Si la ACL de OPS se apartó del preflight, documenta la diferencia para revisión.
 
 Esta ventana sólo puede acreditar DEV. STAGING y PROD requieren sus propias pruebas antes de aprobar `000046`.
 
