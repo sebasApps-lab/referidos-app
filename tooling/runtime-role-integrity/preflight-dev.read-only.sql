@@ -2,7 +2,7 @@
 -- de solo lectura. El ref esperado es una etiqueta, no verifica la conexión.
 -- En la API Supabase con read_only=true, enviar cada WITH/SELECT por separado.
 -- Revisar primero el catálogo. Si faltan tablas o permisos, detener la evaluación.
--- Se devuelven metadatos del catálogo y agregados. No se devuelven filas de perfil,
+-- Se devuelven metadatos del catálogo e historial. No se consultan filas de perfil,
 -- identificadores de usuarios, emails, tokens, cuerpos SQL ni hashes de contraseñas.
 begin transaction isolation level repeatable read read only;
 set local search_path = pg_catalog;
@@ -28,7 +28,7 @@ with expected_roles(role_name) as (
       array['user_id', 'session_id', 'revoked_at', 'last_seen_at']),
     ('public', 'tenants', array['id', 'name', 'status']),
     ('auth', 'users', array['id', 'email', 'phone', 'raw_user_meta_data',
-      'email_confirmed_at', 'encrypted_password', 'recovery_token', 'deleted_at', 'banned_until']),
+      'email_confirmed_at']),
     ('supabase_migrations', 'schema_migrations', array['version'])
 ), relations as (
   select e.*, n.oid as schema_oid, c.oid as relation_oid,
@@ -55,9 +55,17 @@ with expected_roles(role_name) as (
          ('public.set_user_public_id()', true),
          ('public.is_current_session_valid()', true),
          ('public.prune_user_session_devices(uuid)', true),
-         ('public.runtime_sync_completed_password_change()', false),
+         ('public.runtime_rearm_password_rotation()', false),
+         ('public.runtime_confirm_password_rotation(uuid,uuid)', false),
          ('public.runtime_current_profile_auth_facts()', false),
-         ('public.runtime_guard_usuario_authority()', false)
+         ('public.runtime_guard_usuario_authority()', false),
+         ('public.runtime_staff_surface_allowed()', false),
+         ('public.is_admin()', true),
+         ('public.is_support()', true),
+         ('public.support_apps_prune_expired(uuid)', true),
+         ('public.ops_sync_upsert_runtime_config(text,text,boolean,text)', true),
+         ('public.ops_sync_claim_outbox(integer)', false),
+         ('public.ops_sync_cleanup(integer,integer,integer,integer,integer)', false)
 ), functions as (
   select e.*, p.oid, p.proowner, p.prosecdef, p.provolatile, p.proacl,
          pg_catalog.pg_get_functiondef(p.oid) as definition
@@ -155,8 +163,6 @@ with expected_roles(role_name) as (
     )
   from columns c
   where (c.schema_name = 'public' and c.relation_name in ('usuarios', 'user_session_devices'))
-     or (c.schema_name = 'auth' and c.relation_name = 'users'
-         and c.attname in ('encrypted_password', 'recovery_token'))
   union all
   select 'effective_acl', r.schema_name || '.' || r.relation_name || '.' || a.role_name,
     jsonb_build_object(
@@ -243,70 +249,7 @@ select area, object, details
 from facts
 order by area, object;
 
--- 2. Perfiles y sesiones. El permiso para leer auth.users debe existir.
--- La presencia de contraseña en Auth se expresa sólo como un booleano agregado.
-with profiles as (
-  select case
-           when u.role::text in ('admin', 'soporte', 'support', 'dev', 'empleado', 'cliente', 'negocio')
-             then u.role::text
-           when nullif(btrim(u.role::text), '') is null then 'sin_rol'
-           else 'otro'
-         end as role_bucket,
-         case when u.account_status::text in ('active', 'pending', 'expired', 'blocked', 'suspended', 'deleted')
-              then u.account_status::text else 'otro_estado' end as status_bucket,
-         lower(btrim(u.role::text)) in ('admin', 'soporte', 'support', 'dev', 'empleado')
-           and u.role::text is distinct from lower(btrim(u.role::text)) as noncanonical_privileged_role,
-         a.id is not null as auth_linked,
-         a.id is not null and (a.deleted_at is not null or coalesce(a.banned_until > now(), false))
-           as auth_deleted_or_banned,
-         coalesce(a.raw_user_meta_data ? 'role', false) as auth_role_metadata_present,
-         t.id is not null and t.status = 'active' as tenant_active,
-         lower(btrim(u.email)) is distinct from lower(btrim(a.email)) as email_mismatch,
-         a.email_confirmed_at is not null as auth_email_confirmed,
-         u.email_verificado is true as profile_email_verified,
-         nullif(a.encrypted_password, '') is not null as auth_password_present,
-         case when jsonb_typeof(to_jsonb(u)->'has_password') = 'boolean'
-              then to_jsonb(u)->'has_password' = 'true'::jsonb end as profile_password_flag,
-         case when jsonb_typeof(to_jsonb(u)->'must_change_password') = 'boolean'
-              then to_jsonb(u)->'must_change_password' = 'true'::jsonb end as must_change_password_flag
-  from public.usuarios u
-  left join auth.users a on a.id = u.id_auth
-  left join public.tenants t on t.id = u.tenant_id
-), grouped as (
-  select role_bucket, status_bucket, count(*) as profiles,
-         count(*) filter (where noncanonical_privileged_role) as noncanonical_privileged_role,
-         count(*) filter (where not auth_linked) as missing_auth_user,
-         count(*) filter (where auth_deleted_or_banned) as auth_deleted_or_banned,
-         count(*) filter (where auth_role_metadata_present) as auth_role_metadata_present,
-         count(*) filter (where tenant_active is not true) as invalid_or_inactive_tenant,
-         count(*) filter (where auth_linked and email_mismatch) as email_mismatch,
-         count(*) filter (where auth_linked and profile_email_verified and not auth_email_confirmed)
-           as verified_flag_without_auth_confirmation,
-         count(*) filter (where auth_linked and auth_email_confirmed and not profile_email_verified)
-           as auth_confirmation_without_verified_flag,
-         count(*) filter (where auth_linked and auth_password_present) as auth_password_present,
-         count(*) filter (where profile_password_flag) as profile_password_flag_true,
-         count(*) filter (where must_change_password_flag) as must_change_password_flag_true,
-         count(*) filter (where profile_password_flag is null) as profile_password_flag_unavailable,
-         count(*) filter (where must_change_password_flag is null) as must_change_password_flag_unavailable,
-         count(*) filter (where auth_linked and profile_password_flag is true and not auth_password_present)
-           as profile_password_flag_without_auth_password,
-         count(*) filter (where auth_linked and profile_password_flag is false and auth_password_present)
-           as auth_password_without_profile_password_flag
-  from profiles
-  group by role_bucket, status_bucket
-), sessions as (
-  select count(*) as total,
-         count(*) filter (where revoked_at is null) as not_marked_revoked,
-         count(*) filter (where revoked_at is not null) as marked_revoked
-  from public.user_session_devices
-)
-select current_setting('transaction_read_only') as transaction_read_only,
-       coalesce((select jsonb_agg(to_jsonb(g) order by g.role_bucket, g.status_bucket) from grouped g),
-                '[]'::jsonb) as profile_counts,
-       (select to_jsonb(s) from sessions s) as device_session_counts;
-
--- 3. Historial. Comparar las huellas sólo con otro resultado de esta misma consulta.
+-- 2. Historial. Comparar las huellas sólo con otro resultado de esta misma consulta.
 -- Una versión registrada no acredita el contenido del archivo SQL de Git.
 with history as (
   select version::text as migration_version, to_jsonb(h) as migration

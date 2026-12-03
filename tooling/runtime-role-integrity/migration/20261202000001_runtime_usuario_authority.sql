@@ -20,33 +20,60 @@ begin
 end;
 $$;
 
--- GoTrue UpdatePassword escribe el hash y recovery_token en la misma
--- sentencia. El mantenimiento de hash al iniciar sesión escribe sólo el hash.
-create or replace function public.runtime_sync_completed_password_change()
+alter table public.usuarios
+  add column if not exists password_rotation_version uuid not null
+    default '00000000-0000-0000-0000-000000000000'::uuid;
+
+-- Reemitir la obligación invalida cualquier confirmación que esté en vuelo.
+create or replace function public.runtime_rearm_password_rotation()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
-  update public.usuarios
-  set must_change_password = false, has_password = true
-  where id_auth = new.id
-    and (must_change_password is distinct from false or has_password is distinct from true);
+  if current_user in ('postgres', 'supabase_admin', 'service_role')
+     and current_setting('role', true) in ('none', current_user::text) then
+    new.password_rotation_version := gen_random_uuid();
+  end if;
   return new;
 end;
 $$;
 
-revoke all on function public.runtime_sync_completed_password_change()
+revoke all on function public.runtime_rearm_password_rotation()
   from public, anon, authenticated, service_role;
 
-drop trigger if exists trg_runtime_sync_completed_password_change on auth.users;
-create trigger trg_runtime_sync_completed_password_change
-after update of recovery_token on auth.users
-for each row
-when (old.encrypted_password is distinct from new.encrypted_password
-      and nullif(new.encrypted_password, '') is not null)
-execute function public.runtime_sync_completed_password_change();
+drop trigger if exists trg_runtime_rearm_password_rotation on public.usuarios;
+create trigger trg_runtime_rearm_password_rotation
+before update of must_change_password on public.usuarios
+for each row when (new.must_change_password is true)
+execute function public.runtime_rearm_password_rotation();
+
+-- Sólo el backend confirma, tras Auth, la versión que observó antes del cambio.
+create or replace function public.runtime_confirm_password_rotation(
+  p_auth_user_id uuid, p_password_rotation_version uuid
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user <> 'service_role'
+     or current_setting('role', true) not in ('none', 'service_role') then
+    raise exception 'runtime_password_confirmation_requires_service_role' using errcode = '42501';
+  end if;
+  update public.usuarios
+  set must_change_password = false, has_password = true
+  where id_auth = p_auth_user_id
+    and password_rotation_version = p_password_rotation_version;
+  return found;
+end;
+$$;
+
+revoke all on function public.runtime_confirm_password_rotation(uuid, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.runtime_confirm_password_rotation(uuid, uuid) to service_role;
 
 create or replace function public.runtime_current_profile_auth_facts()
 returns table (email text, email_verified boolean)
@@ -83,7 +110,14 @@ begin
   end if;
 
   if current_user = 'service_role' and request_role in ('none', 'service_role') then
-    -- La activación existente y el alta de personal siguen siendo operaciones servidor.
+    -- validate-registration actúa por solicitud del titular con credenciales
+    -- servidor. No puede reabrir cuentas bloqueadas, suspendidas o eliminadas.
+    if tg_op = 'UPDATE' and old.role in ('cliente', 'negocio')
+       and new.account_status = 'active' and old.account_status is distinct from 'active'
+       and old.account_status is distinct from 'pending' then
+      raise exception 'runtime_profile_activation_requires_pending' using errcode = '42501';
+    end if;
+    -- El aprovisionamiento de personal permanece como operación servidor.
     return new;
   end if;
 
@@ -119,7 +153,8 @@ begin
     raise exception 'runtime_profile_identity_is_server_managed' using errcode = '42501';
   end if;
 
-  if new.must_change_password is distinct from old.must_change_password then
+  if row(new.must_change_password, new.password_rotation_version)
+     is distinct from row(old.must_change_password, old.password_rotation_version) then
     raise exception 'runtime_profile_password_rotation_is_server_managed' using errcode = '42501';
   end if;
 
@@ -154,9 +189,167 @@ grant insert (id_auth, email, nombre, apellido, telefono, role, account_status)
 drop policy if exists user_session_devices_update_label_own on public.user_session_devices;
 revoke insert, update, delete, truncate, trigger on table public.user_session_devices
   from public, anon, authenticated;
+
+-- session-register sólo puede reconocer una sesión revocada si se conserva
+-- el registro de revocación. La poda ordinaria no lo elimina.
+create or replace function public.prune_user_session_devices(p_user_id uuid default null)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  deleted_count bigint;
+begin
+  delete from public.user_session_devices
+  where revoked_at is null
+    and (p_user_id is null or user_id = p_user_id)
+    and coalesce(last_seen_at, created_at) < now() - interval '60 days';
+  get diagnostics deleted_count = row_count;
+  return deleted_count;
+end;
+$$;
+
 revoke execute on function public.prune_user_session_devices(uuid)
   from public, anon, authenticated;
 grant execute on function public.prune_user_session_devices(uuid) to service_role;
+
+-- Las consultas REST directas conservan RLS para clientes. El personal
+-- requiere además cuenta activa, sesión propia vigente y rotación satisfecha.
+create or replace function public.runtime_staff_surface_allowed()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.usuarios u
+    where u.id_auth = (select auth.uid())
+      and lower(btrim(u.role)) in ('admin', 'soporte', 'support', 'dev', 'empleado')
+      and (u.account_status is distinct from 'active'
+           or u.must_change_password is distinct from false
+           or not coalesce(public.is_current_session_valid(), false))
+  );
+$$;
+revoke all on function public.runtime_staff_surface_allowed()
+  from public, anon, authenticated, service_role;
+grant execute on function public.runtime_staff_surface_allowed() to authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select public.runtime_staff_surface_allowed() and exists (
+    select 1 from public.usuarios u where u.id_auth = (select auth.uid()) and u.role = 'admin'
+  );
+$$;
+
+create or replace function public.is_support()
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select public.runtime_staff_surface_allowed() and exists (
+    select 1 from public.usuarios u where u.id_auth = (select auth.uid()) and u.role = 'soporte'
+  );
+$$;
+
+do $$
+declare
+  target text;
+  routine regprocedure;
+begin
+  foreach target in array array[
+    'support_threads', 'support_thread_events', 'support_thread_notes',
+    'support_agent_profiles', 'support_agent_events', 'support_agent_sessions',
+    'support_user_logs', 'support_macros', 'support_macros_cache',
+    'support_macro_categories_cache', 'support_macro_sync_state', 'support_macro_usage_events',
+    'support_apps', 'support_app_sync_state', 'support_runtime_flags',
+    'anon_support_profiles', 'obs_issues', 'obs_events', 'obs_event_attachments',
+    'ops_sync_outbox'
+  ] loop
+    if to_regclass('public.' || target) is null then continue; end if;
+    if not (select c.relrowsecurity from pg_catalog.pg_class c
+            where c.oid = to_regclass('public.' || target)) then
+      raise exception 'runtime_staff_surface_requires_rls: %', target;
+    end if;
+    execute format('drop policy if exists runtime_staff_surface_guard on public.%I', target);
+    execute format(
+      'create policy runtime_staff_surface_guard on public.%I as restrictive for all to authenticated
+       using ((select public.runtime_staff_surface_allowed()))
+       with check ((select public.runtime_staff_surface_allowed()))', target
+    );
+  end loop;
+
+  -- Configuración de credenciales consumida por despachadores servidor.
+  if to_regclass('public.ops_sync_runtime_config') is not null then
+    revoke all on public.ops_sync_runtime_config from public, anon, authenticated;
+    if exists (
+      select 1 from unnest(array['anon', 'authenticated']) as client(role_name)
+      where pg_catalog.has_any_column_privilege(role_name, 'public.ops_sync_runtime_config', 'SELECT')
+         or pg_catalog.has_any_column_privilege(role_name, 'public.ops_sync_runtime_config', 'UPDATE')
+         or pg_catalog.has_any_column_privilege(role_name, 'public.ops_sync_runtime_config', 'INSERT')
+         or pg_catalog.has_table_privilege(role_name, 'public.ops_sync_runtime_config', 'DELETE, TRUNCATE, TRIGGER')
+    ) then
+      raise exception 'runtime_ops_dispatch_config_client_acl';
+    end if;
+  end if;
+
+  -- Son contratos máquina/operador. El cuerpo SECURITY DEFINER de varios
+  -- acepta auth.uid() nulo, así que RLS o la ACL de la tabla no bastan.
+  for routine in
+    select p.oid::regprocedure from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prokind = 'f' and p.proname in (
+      'ops_sync_upsert_runtime_config', 'ops_sync_claim_outbox', 'ops_sync_cleanup', 'ops_sync_enqueue'
+    )
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', routine);
+    execute format('grant execute on function %s to service_role', routine);
+    if pg_catalog.has_function_privilege('anon', routine::oid, 'EXECUTE')
+       or pg_catalog.has_function_privilege('authenticated', routine::oid, 'EXECUTE') then
+      raise exception 'runtime_ops_dispatch_rpc_client_acl: %', routine;
+    end if;
+  end loop;
+end;
+$$;
+
+create or replace function public.support_apps_prune_expired(p_tenant_id uuid default null)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller_role text := current_setting('role', true);
+  tenant uuid;
+  deleted_count integer;
+begin
+  -- Los resolvers invocan esta función en contextos anónimos y autenticados.
+  -- La identidad del dueño del definer no da permiso para podar.
+  if caller_role = 'authenticated' then
+    if not public.is_admin() then return 0; end if;
+    tenant := public.current_usuario_tenant_id();
+    if p_tenant_id is not null and p_tenant_id is distinct from tenant then return 0; end if;
+  elsif caller_role = 'service_role'
+      or (caller_role = 'none' and session_user in ('postgres', 'supabase_admin', 'service_role')) then
+    tenant := coalesce(p_tenant_id, public.resolve_default_tenant_id());
+  else
+    return 0;
+  end if;
+  if tenant is null then return 0; end if;
+  delete from public.support_apps
+  where tenant_id = tenant and is_active = false and purge_after <= now();
+  get diagnostics deleted_count = row_count;
+  return deleted_count;
+end;
+$$;
+revoke execute on function public.support_apps_prune_expired(uuid) from public, anon, authenticated;
+grant execute on function public.support_apps_prune_expired(uuid) to service_role;
 
 do $$
 begin
@@ -177,8 +370,11 @@ begin
        or pg_catalog.has_any_column_privilege(role_name, 'public.user_session_devices', 'UPDATE')
        or pg_catalog.has_table_privilege(role_name, 'public.user_session_devices', 'DELETE, TRUNCATE, TRIGGER')
        or pg_catalog.has_function_privilege(role_name, 'public.prune_user_session_devices(uuid)', 'EXECUTE')
+       or pg_catalog.has_function_privilege(role_name, 'public.runtime_confirm_password_rotation(uuid,uuid)', 'EXECUTE')
+       or pg_catalog.has_function_privilege(role_name, 'public.support_apps_prune_expired(uuid)', 'EXECUTE')
   ) or not pg_catalog.has_table_privilege('authenticated', 'public.user_session_devices', 'SELECT')
-    or not pg_catalog.has_function_privilege('service_role', 'public.prune_user_session_devices(uuid)', 'EXECUTE') then
+    or not pg_catalog.has_function_privilege('service_role', 'public.prune_user_session_devices(uuid)', 'EXECUTE')
+    or not pg_catalog.has_function_privilege('service_role', 'public.runtime_confirm_password_rotation(uuid,uuid)', 'EXECUTE') then
     raise exception 'runtime_role_integrity_unexpected_effective_acl';
   end if;
 end;

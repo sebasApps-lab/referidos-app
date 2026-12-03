@@ -1,0 +1,289 @@
+[
+  {
+    "slug": "admin-prelaunch-metrics",
+    "policy": "both",
+    "start": 247,
+    "end": 264,
+    "sourceSha256": "976fdb5c2b4205c50f411d2b2dfbc090d3ecfb63855177f600debe18b8cba090",
+    "profile": true
+  },
+  {
+    "slug": "admin-revoke-qr",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "9271e812fe1d367b6efcb3a5fefd7112094fdb519437d0703e319a48436c9779"
+  },
+  {
+    "slug": "admin-update-negocio",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "6dd6356466adf4a4450cafa067e92f14483dfa6872e5600841e7b55139110aaf"
+  },
+  {
+    "slug": "admin-update-promo",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "6ae00e0872233ba12343a22e665ba61be995de43d6f4bf3107143928aab63c54"
+  },
+  {
+    "slug": "admin-update-reporte",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "ed29545f4f44755f557106055b9c6f75d234030f492dc9c97a3c578bc0a2dcb5"
+  },
+  {
+    "slug": "ops-support-apps-sync-dispatch",
+    "policy": "admin",
+    "start": 280,
+    "end": 297,
+    "sourceSha256": "a7757a7ca7e49f2ed8598e0d2713f692df1cbd4300007c8652f4c1e6a1ef3cd5",
+    "indent": 4,
+    "profile": true,
+    "user": true
+  },
+  {
+    "slug": "ops-support-macros-sync-dispatch",
+    "policy": "both",
+    "start": 528,
+    "end": 545,
+    "sourceSha256": "00337eaf85b79da7bff987993fdf72395bee2abfe167c26fc8cb3ea01e739a79",
+    "indent": 4,
+    "profile": true,
+    "user": true
+  },
+  {
+    "slug": "ops-telemetry-admin-proxy",
+    "policy": "admin",
+    "start": 195,
+    "end": 212,
+    "sourceSha256": "fcbeb8850a7467868c418743d424f863c25b0c8a1da693f473eb9b12c1b8905f"
+  },
+  {
+    "slug": "ops-telemetry-sync-dispatch",
+    "policy": "both",
+    "start": 182,
+    "end": 199,
+    "sourceSha256": "f11b028381bb2c8df95d6f9148790f42133a6af04f7ad16b7744843c956d5a89",
+    "indent": 4,
+    "profile": true,
+    "user": true
+  },
+  {
+    "slug": "support-add-note",
+    "policy": "both",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "76ffa91bf1e69430c9b464df7b8af97f4c1361f91f2d694147c843e6c778975a",
+    "profile": true
+  },
+  {
+    "slug": "support-admin-create-user",
+    "policy": "admin",
+    "start": 33,
+    "end": 50,
+    "sourceSha256": "d92ba5f93de66b75a07f6449c36461c7c625b1b7511caa47361e9fb4e5569050"
+  },
+  {
+    "slug": "support-admin-deny-session",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "e1b5aa7261d5c2441275ef06565b748ee65324b29e5f4563b4b7fc8221786a56",
+    "profile": true
+  },
+  {
+    "slug": "support-admin-end-session",
+    "policy": "admin",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "31b84df7416164f6d29a838e006ccaa0ba5479c929f372d725be080ff2d87b60",
+    "profile": true
+  },
+  {
+    "slug": "support-admin-ping",
+    "policy": "admin",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "52f977d5fa9f748f109ced099519c8ad2f187c3aad3d4877fe379bcaada0f868",
+    "profile": true
+  },
+  {
+    "slug": "support-admin-start-session",
+    "policy": "admin",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "467b680c283fdb13fccc3feefb062bdd1c161d53076c284091eb9ecba1ebf02d",
+    "profile": true
+  },
+  {
+    "slug": "support-agent-ping",
+    "policy": "soporte",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "4c8ff771bd1a31d91a655a7f57f125a2a3494583ec268319f9fe0db0fd7791f6",
+    "profile": true
+  },
+  {
+    "slug": "support-assign-thread",
+    "policy": "both",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "0aba5cf5173895447d599e8c5cd5a4f521999d1e379c86c1ea8af7826becb5c2",
+    "profile": true
+  },
+  {
+    "slug": "support-close-thread",
+    "policy": "both",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "32da1b8249962df474c0c91514cbcd460606f513811219e09b56732ba596cd53",
+    "profile": true
+  },
+  {
+    "slug": "support-create-irregular-thread",
+    "policy": "both",
+    "start": 26,
+    "end": 43,
+    "sourceSha256": "61b2cf9cec5c99e39b1a6e08b200b078e5b884be7405c52879bbae145b405f01",
+    "profile": true
+  },
+  {
+    "slug": "support-end-session",
+    "policy": "soporte",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "bd8f80b42aa6071e1fd147ef9bf77866e4ca1bb9fe439142cc71ef6345ebedd5",
+    "profile": true
+  },
+  {
+    "slug": "support-link-anon-to-user",
+    "policy": "admin",
+    "start": 22,
+    "end": 39,
+    "sourceSha256": "81de0368e92669dd7203758a1abebe705820f51ab65bb4dff8774711cc5f547d",
+    "profile": true
+  },
+  {
+    "slug": "support-opening-message-sent",
+    "policy": "both",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "18fb0dfdb468896e5b3cb700cef153ade5aa2979e41cb3be5d889ebbfb666305",
+    "profile": true
+  },
+  {
+    "slug": "support-ops-proxy",
+    "policy": "admin",
+    "start": 117,
+    "end": 134,
+    "sourceSha256": "09392a3ca0f72fed8262e9cffa5e5475b7a297e1e256110cb839e3de6d4bbcf4",
+    "profile": true,
+    "user": true
+  },
+  {
+    "slug": "support-set-auto-assign-mode",
+    "policy": "admin",
+    "start": 21,
+    "end": 38,
+    "sourceSha256": "6f23b2e0e29b0aa1183709f7bf03dd0bfd0d296d3252156dc5cd1a3bc05380cc",
+    "profile": true
+  },
+  {
+    "slug": "support-start-session",
+    "policy": "soporte",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "45ff743bf65cbfc6273c65c6cf7dc2ae9bcb3b349c2f91d39b003fe0be190814",
+    "profile": true
+  },
+  {
+    "slug": "support-thread-workflow-action",
+    "policy": "both",
+    "start": 47,
+    "end": 64,
+    "sourceSha256": "56dee43ec3c333b482e85c734182921a9753600149c44ad3cf03e9c5ac925537",
+    "profile": true
+  },
+  {
+    "slug": "support-update-status",
+    "policy": "both",
+    "start": 46,
+    "end": 60,
+    "sourceSha256": "8dc2149631de5559a0a36f2553a9d434e82a6d0f72a8ac968c7bd2d789c5a0f8",
+    "profile": true
+  },
+  {
+    "slug": "support-whatsapp-name-updated",
+    "policy": "both",
+    "start": 23,
+    "end": 40,
+    "sourceSha256": "4f66e17ba7c249fd36cdf47aed0cc7b568c24187704910b48cdcb1866b55ade8",
+    "profile": true
+  },
+  {
+    "slug": "versioning-deploy-execute",
+    "policy": "admin",
+    "start": 262,
+    "end": 284,
+    "sourceSha256": "a1158354280887d8badde85b006a1a6671542e0a609ee1ee961d1a42984681da",
+    "profile": true
+  },
+  {
+    "slug": "versioning-dev-release-create",
+    "policy": "admin",
+    "start": 32,
+    "end": 54,
+    "sourceSha256": "198e05d8274b892fe0db92916caabb4ace207011afde9aaaa4efc344948723f9",
+    "profile": true
+  },
+  {
+    "slug": "versioning-ops-proxy",
+    "policy": "admin",
+    "start": 1274,
+    "end": 1296,
+    "sourceSha256": "83740b781d6bb14506a217626d56c1d9baaff00946f9b3466e768a6504f2c962",
+    "profile": true
+  },
+  {
+    "slug": "create-registration-code",
+    "policy": "registration",
+    "start": 37,
+    "end": 53,
+    "sourceSha256": "04af16897578c5bf27cf9934f4df23af97efbb8620286b72d34d94205bf7eb00",
+    "profile": true
+  },
+  {
+    "slug": "list-registration-codes",
+    "policy": "registration",
+    "start": 34,
+    "end": 50,
+    "sourceSha256": "892c807242a584810be0d3ee2acb666e77e6266785b58e575c689df8a7fb0f44"
+  },
+  {
+    "slug": "revoke-registration-code",
+    "policy": "registration",
+    "start": 34,
+    "end": 50,
+    "sourceSha256": "26d54c9bfed14f9ac93476b7f10a75394e6008d4b450255b513b4bc5788996be"
+  },
+  {
+    "slug": "obs-symbolicate",
+    "policy": "both",
+    "start": 724,
+    "end": 762,
+    "sourceSha256": "59ab4309decf02294fc120fc80614ff287c327d3f5d3e5b85390788d601f8026",
+    "mode": "observability"
+  },
+  {
+    "slug": "support-create-thread",
+    "policy": "both",
+    "start": 149,
+    "end": 149,
+    "sourceSha256": "753659476a17628f5da0fd074ae84323b35a0cb637a2c63aaf8af02e7a14db16",
+    "mode": "mixed"
+  }
+]

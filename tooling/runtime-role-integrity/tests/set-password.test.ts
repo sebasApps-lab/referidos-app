@@ -1,95 +1,197 @@
 import assert from "node:assert/strict";
 import { createPasswordHandler } from "../server/set-password/handler.ts";
 
-const userId = "60000000-0000-4000-8000-000000000001";
+const id = "60000000-0000-4000-8000-000000000001";
+const version = "60000000-0000-4000-8000-000000000002";
 const origin = "https://fixture.invalid";
-const fixturePassword = "Fixture-password-93";
-const request = (body: object = { password: fixturePassword }, token = true) =>
-  new Request(origin + "/functions/v1/set-password", {
-    method: "POST",
-    headers: token ? { Authorization: "Bearer fixture-token" } : {},
-    body: JSON.stringify(body),
-  });
+const password = "Fixture-password-93";
 
-Deno.test("isolated password route changes only the current Auth user and confirms the profile", async () => {
-  let profileReads = 0;
+function probe({
+  authResult = () => Response.json({ id }),
+  lookup = () => Response.json({ id }),
+  profileExists = true,
+  activeSession = true,
+  confirm = () => Promise.resolve(true),
+}: {
+  authResult?: (request: Request) => Response | Promise<Response>;
+  lookup?: () => Response;
+  profileExists?: boolean;
+  activeSession?: boolean;
+  confirm?: () => Promise<boolean>;
+} = {}) {
+  const calls: string[] = [];
   const handler = createPasswordHandler({
     authOrigin: origin,
     publishableKey: "fixture-public-key",
-    changePassword: async (upstream) => {
-      assert.equal(upstream.url, origin + "/auth/v1/user");
-      assert.equal(upstream.method, "PUT");
+    requestAuth: async (upstream) => {
       assert.equal(upstream.redirect, "error");
       assert.equal(
         upstream.headers.get("authorization"),
         "Bearer fixture-token",
       );
       assert.equal(upstream.headers.get("apikey"), "fixture-public-key");
-      assert.deepEqual(await upstream.json(), {
-        password: fixturePassword,
-      });
-      return Response.json({ id: userId });
+      if (upstream.url === origin + "/rest/v1/rpc/is_current_session_valid") {
+        assert.equal(upstream.method, "GET");
+        calls.push("session");
+        return Response.json(activeSession);
+      }
+      calls.push(upstream.method);
+      assert.equal(upstream.url, origin + "/auth/v1/user");
+      if (upstream.method === "GET") return lookup();
+      return await authResult(upstream);
     },
-    readPasswordState: (id) => {
-      profileReads += 1;
-      assert.equal(id, userId);
-      return Promise.resolve({
-        has_password: true,
-        must_change_password: false,
-      });
+    readRotationVersion: (authId) => {
+      calls.push("read");
+      assert.equal(authId, id);
+      return Promise.resolve(profileExists ? version : null);
+    },
+    confirmRotation: (authId, generation) => {
+      calls.push("confirm");
+      assert.equal(authId, id);
+      assert.equal(generation, version);
+      return confirm();
     },
   });
-  const response = await handler(
-    request({ password: fixturePassword, id: "not-the-caller" }),
-  );
+  const send = (body: object = { password }, token = true) =>
+    handler(
+      new Request(origin + "/functions/v1/set-password", {
+        method: "POST",
+        headers: token ? { Authorization: "Bearer fixture-token" } : {},
+        body: JSON.stringify(body),
+      }),
+    );
+  return { calls, send };
+}
+
+Deno.test("legacy PWA password payload is scoped to the Auth identity", async () => {
+  const { calls, send } = probe({
+    authResult: async (upstream) => {
+      assert.deepEqual(await upstream.json(), { password });
+      return Response.json({ id });
+    },
+  });
+  const response = await send({ password, id: "not-the-caller" });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true });
-  assert.equal(profileReads, 1);
+  assert.deepEqual(calls, ["GET", "read", "session", "PUT", "confirm"]);
 });
 
-Deno.test("invalid, unauthorized and unchanged password never complete rotation", async () => {
-  let calls = 0;
-  const handler = createPasswordHandler({
-    authOrigin: origin,
-    publishableKey: "fixture-public-key",
-    changePassword: () => {
-      calls += 1;
-      return Promise.resolve(Response.json(
-        { code: "same_password", detail: "private fixture" },
-        {
-          status: 422,
-        },
-      ));
-    },
-    readPasswordState: () => {
-      throw new Error("Auth refusal cannot read the profile");
+Deno.test("temporary credential and nonce are forwarded to Auth without a caller email or role", async () => {
+  const { send } = probe({
+    authResult: async (upstream) => {
+      assert.deepEqual(await upstream.json(), {
+        password,
+        current_password: "fixture-temporary",
+        nonce: "fixture-nonce",
+      });
+      return Response.json({ id });
     },
   });
-  assert.equal((await handler(request({}, false))).status, 401);
-  assert.equal((await handler(request({ password: "" }))).status, 400);
-  assert.equal(calls, 0);
-  const refused = await handler(request());
-  assert.equal(refused.status, 422);
-  assert.deepEqual(await refused.json(), {
-    ok: false,
-    code: "auth_password_change_rejected",
-  });
-  assert.equal(calls, 1);
+  assert.equal(
+    (await send({
+      password,
+      current_password: "fixture-temporary",
+      nonce: "fixture-nonce",
+      email: "ignored",
+      role: "ignored",
+    })).status,
+    200,
+  );
 });
 
-Deno.test("an unconfirmed profile fails closed and signup without a profile can continue", async () => {
+Deno.test("Google account accepted by Auth can add a first password before signup creates a profile", async () => {
+  const { calls, send } = probe({
+    profileExists: false,
+    lookup: () => Response.json({ id, app_metadata: { provider: "google" } }),
+  });
+  assert.equal((await send()).status, 200);
+  assert.deepEqual(calls, ["GET", "read", "PUT"]);
+});
+
+Deno.test("missing bearer, denied Auth session and anonymous Auth users cannot write", async () => {
+  const denied = probe({ lookup: () => new Response(null, { status: 401 }) });
+  assert.equal((await denied.send({}, false)).status, 401);
+  assert.equal((await denied.send({ password: "" })).status, 400);
+  assert.deepEqual(denied.calls, []);
+  assert.equal((await denied.send()).status, 401);
+  assert.deepEqual(denied.calls, ["GET"]);
+  const anonymous = probe({
+    lookup: () => Response.json({ id, is_anonymous: true }),
+  });
+  assert.equal((await anonymous.send()).status, 401);
+  assert.deepEqual(anonymous.calls, ["GET"]);
+});
+
+Deno.test("same password, missing current credential and reauthentication never confirm rotation", async () => {
   for (
-    const [profile, status] of [
-      [{ has_password: true, must_change_password: true }, 503],
-      [null, 200],
-    ] as const
+    const code of [
+      "same_password",
+      "current_password_required",
+      "current_password_mismatch",
+      "reauthentication_needed",
+    ]
   ) {
-    const handler = createPasswordHandler({
-      authOrigin: origin,
-      publishableKey: "fixture-public-key",
-      changePassword: () => Promise.resolve(Response.json({ id: userId })),
-      readPasswordState: () => Promise.resolve(profile),
+    const { calls, send } = probe({
+      authResult: () =>
+        Response.json({ code, detail: "fixture private detail" }, {
+          status: 422,
+        }),
     });
-    assert.equal((await handler(request())).status, status);
+    const response = await send();
+    assert.equal(response.status, 422);
+    assert.deepEqual(await response.json(), { ok: false, code });
+    assert.deepEqual(calls, ["GET", "read", "session", "PUT"]);
   }
+});
+
+Deno.test("lost Auth response and mismatched Auth identity leave rotation pending", async () => {
+  for (
+    const authResult of [
+      () => Promise.reject(new Error("fixture connection lost")),
+      () => Response.json({ id: version }),
+    ]
+  ) {
+    const { calls, send } = probe({ authResult });
+    const response = await send();
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      code: "password_change_outcome_unknown",
+    });
+    assert.deepEqual(calls, ["GET", "read", "session", "PUT"]);
+  }
+});
+
+Deno.test("lost SQL response retries only confirmation, while a superseded version is denied", async () => {
+  let attempts = 0;
+  const retry = probe({
+    confirm: () =>
+      ++attempts === 1
+        ? Promise.reject(new Error("fixture SQL response lost"))
+        : Promise.resolve(true),
+  });
+  assert.equal((await retry.send()).status, 200);
+  assert.deepEqual(retry.calls, [
+    "GET",
+    "read",
+    "session",
+    "PUT",
+    "confirm",
+    "confirm",
+  ]);
+  const superseded = probe({ confirm: () => Promise.resolve(false) });
+  assert.equal((await superseded.send()).status, 503);
+  assert.deepEqual(superseded.calls, [
+    "GET",
+    "read",
+    "session",
+    "PUT",
+    "confirm",
+  ]);
+});
+
+Deno.test("a known profile with a revoked or unregistered device cannot change its password through Edge", async () => {
+  const { calls, send } = probe({ activeSession: false });
+  assert.equal((await send()).status, 403);
+  assert.deepEqual(calls, ["GET", "read", "session"]);
 });

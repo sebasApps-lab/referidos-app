@@ -123,6 +123,34 @@ CREATE TRIGGER trg_usuarios_public_id BEFORE INSERT ON public.usuarios
 CREATE TABLE public.support_agent_profiles (
   user_id uuid PRIMARY KEY REFERENCES public.usuarios(id) ON DELETE CASCADE
 );
+ALTER TABLE public.support_agent_profiles ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.support_agent_profiles TO authenticated;
+CREATE POLICY fixture_support_agent_own ON public.support_agent_profiles
+  FOR SELECT TO authenticated USING (EXISTS (
+    SELECT 1 FROM public.usuarios u WHERE u.id=user_id AND u.id_auth=auth.uid()
+  ));
+
+CREATE TABLE public.support_apps (
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+  is_active boolean NOT NULL,
+  purge_after timestamptz
+);
+ALTER TABLE public.support_apps ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.current_usuario_tenant_id() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT tenant_id FROM public.usuarios WHERE id_auth = auth.uid();
+$$;
+
+CREATE TABLE public.ops_sync_runtime_config (placeholder boolean);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.ops_sync_runtime_config TO authenticated, service_role;
+ALTER TABLE public.ops_sync_runtime_config ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fixture_config_staff_select ON public.ops_sync_runtime_config
+  FOR SELECT TO authenticated USING (true);
+CREATE FUNCTION public.ops_sync_upsert_runtime_config(text, text, boolean, text)
+RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT true $$;
+GRANT EXECUTE ON FUNCTION public.ops_sync_upsert_runtime_config(text, text, boolean, text)
+  TO authenticated, service_role;
+
 CREATE FUNCTION public.ensure_support_agent_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public AS $$
 BEGIN

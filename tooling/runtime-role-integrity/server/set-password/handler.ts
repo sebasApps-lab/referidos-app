@@ -1,23 +1,37 @@
 type Options = {
   authOrigin: string;
   publishableKey: string;
-  changePassword?: (request: Request) => Promise<Response>;
-  readPasswordState: (id: string) => Promise<
-    {
-      has_password: boolean | null;
-      must_change_password: boolean | null;
-    } | null
-  >;
+  requestAuth?: (request: Request) => Promise<Response>;
+  readRotationVersion: (id: string) => Promise<string | null>;
+  confirmRotation: (id: string, version: string) => Promise<boolean>;
 };
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const safeAuthErrors = new Set([
+  "same_password",
+  "weak_password",
+  "reauthentication_needed",
+  "reauthentication_not_valid",
+  "current_password_required",
+  "current_password_mismatch",
+]);
 
 export function createPasswordHandler({
   authOrigin,
   publishableKey,
-  changePassword = fetch,
-  readPasswordState,
+  requestAuth = fetch,
+  readRotationVersion,
+  confirmRotation,
 }: Options) {
   const authEndpoint = new URL("/auth/v1/user", authOrigin);
-  if (authEndpoint.protocol !== "https:" || !publishableKey) {
+  const sessionEndpoint = new URL(
+    "/rest/v1/rpc/is_current_session_valid",
+    authEndpoint,
+  );
+  if (
+    authEndpoint.protocol !== "https:" || authEndpoint.username ||
+    authEndpoint.password || !publishableKey
+  ) {
     throw new Error("Invalid Auth configuration");
   }
 
@@ -50,17 +64,60 @@ export function createPasswordHandler({
       return send(false, 400, "invalid_password");
     }
 
+    const authHeaders = {
+      authorization: bearer,
+      apikey: publishableKey,
+      "content-type": "application/json",
+    };
+    let userId: string;
+    let version: string | null;
     try {
-      // Auth actúa como el usuario, aplica la política de contraseña y
-      // rechaza repetir la anterior. No se utiliza Auth Admin para modificarla.
-      const result = await changePassword(
+      const lookup = await requestAuth(
+        new Request(authEndpoint, {
+          headers: authHeaders,
+          redirect: "error",
+          signal: AbortSignal.timeout(5_000),
+        }),
+      );
+      if (lookup.status === 401 || lookup.status === 403) {
+        return send(false, 401, "unauthorized");
+      }
+      if (!lookup.ok) return send(false, 503, "auth_unavailable");
+      const user = await lookup.json();
+      if (
+        typeof user?.id !== "string" || !uuid.test(user.id) ||
+        user.is_anonymous === true
+      ) {
+        return send(false, 401, "unauthorized");
+      }
+      userId = user.id;
+      version = await readRotationVersion(userId);
+      if (version !== null && !uuid.test(version)) {
+        return send(false, 503, "password_profile_state_unavailable");
+      }
+      if (version !== null) {
+        const session = await requestAuth(
+          new Request(sessionEndpoint, {
+            headers: authHeaders,
+            redirect: "error",
+            signal: AbortSignal.timeout(5_000),
+          }),
+        );
+        if (!session.ok) return send(false, 503, "device_check_unavailable");
+        if (await session.json() !== true) {
+          return send(false, 403, "device_session_required");
+        }
+      }
+    } catch {
+      return send(false, 503, "password_profile_state_unavailable");
+    }
+
+    try {
+      // Sólo el API documentado de usuario modifica la credencial propia.
+      const result = await requestAuth(
         new Request(authEndpoint, {
           method: "PUT",
-          headers: {
-            authorization: bearer,
-            apikey: publishableKey,
-            "content-type": "application/json",
-          },
+          headers: authHeaders,
           body: JSON.stringify({
             password: input.password,
             ...(typeof input.current_password === "string"
@@ -73,28 +130,38 @@ export function createPasswordHandler({
         }),
       );
       if (!result.ok) {
-        const status = [400, 401, 403, 422, 429].includes(result.status)
-          ? result.status
-          : 502;
-        return send(false, status, "auth_password_change_rejected");
+        if (![400, 401, 403, 422, 429].includes(result.status)) {
+          return send(false, 503, "password_change_outcome_unknown");
+        }
+        const payload = await result.json().catch(() => null);
+        return send(
+          false,
+          result.status,
+          safeAuthErrors.has(payload?.code)
+            ? payload.code
+            : "auth_password_change_rejected",
+        );
       }
       const user = await result.json();
-      if (
-        typeof user?.id !== "string" ||
-        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.id)
-      ) {
-        return send(false, 502, "auth_identity_missing");
+      if (user?.id !== userId) {
+        return send(false, 503, "password_change_outcome_unknown");
       }
-      const profile = await readPasswordState(user.id);
-      if (
-        profile && (profile.has_password !== true ||
-          profile.must_change_password !== false)
-      ) {
-        return send(false, 503, "password_profile_sync_not_confirmed");
-      }
-      return send(true, 200);
     } catch {
-      return send(false, 503, "password_change_not_confirmed");
+      // Una respuesta perdida de Auth no es una confirmación.
+      return send(false, 503, "password_change_outcome_unknown");
     }
+
+    if (version === null) return send(true, 200);
+
+    // Sólo se reintenta el reconocimiento SQL de un éxito de Auth observado.
+    try {
+      const confirmed = await confirmRotation(userId, version).catch(() =>
+        confirmRotation(userId, version)
+      );
+      if (confirmed) return send(true, 200);
+    } catch {
+      // En ausencia de confirmación la obligación no se libera desde Edge.
+    }
+    return send(false, 503, "password_profile_sync_not_confirmed");
   };
 }

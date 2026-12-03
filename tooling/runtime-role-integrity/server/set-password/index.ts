@@ -17,13 +17,24 @@ const backend = createClient(url, secretKey, {
 Deno.serve(createPasswordHandler({
   authOrigin: url,
   publishableKey,
-  readPasswordState: async (id) => {
+  readRotationVersion: async (id) => {
     const { data, error } = await backend.from("usuarios")
-      .select("has_password,must_change_password")
+      .select("password_rotation_version")
       .eq("id_auth", id)
       .abortSignal(AbortSignal.timeout(5_000))
       .maybeSingle();
     if (error) throw error;
-    return data;
+    return data?.password_rotation_version ?? null;
+  },
+  confirmRotation: async (id, version) => {
+    const { data, error } = await backend.rpc(
+      "runtime_confirm_password_rotation",
+      {
+        p_auth_user_id: id,
+        p_password_rotation_version: version,
+      },
+    ).abortSignal(AbortSignal.timeout(5_000));
+    if (error) throw error;
+    return data === true;
   },
 }));

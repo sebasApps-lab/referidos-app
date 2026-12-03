@@ -358,4 +358,6 @@ UPDATE public.usuarios SET role='admin' WHERE id_auth='20000000-0000-4000-8000-0
 SELECT testkit.assert_true((SELECT role='admin' FROM public.usuarios
   WHERE id_auth='20000000-0000-4000-8000-000000000004'), 'manual trusted SQL operator retains role assignment');
 
+\ir registration-flow.test.sql
+
 ROLLBACK;
