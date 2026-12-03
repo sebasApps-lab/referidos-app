@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -8,6 +9,16 @@ import { renderOverlay } from "./render-overlay.mjs";
 const ROOT = new URL("../../../", import.meta.url);
 const FUNCTIONS = "apps/referidos-app/supabase/functions/";
 const { plan, files } = await renderOverlay();
+const devPackage = process.env.RUNTIME_ROLE_EDGE_PACKAGE;
+function packaged(slug, side) {
+  return join(devPackage, side, slug, "supabase", "functions", slug, "index.ts");
+}
+
+if (devPackage) {
+  for (const { slug } of plan) {
+    files.set(FUNCTIONS + slug + "/index.ts", await readFile(packaged(slug, "candidate"), "utf8"));
+  }
+}
 
 function compile(file, source) {
   const result = ts.transpileModule(source, {
@@ -70,7 +81,7 @@ test("validated machine branches and owner-only ticket creation retain their exi
   };
   for (const [slug, marker] of Object.entries(humanBranch)) {
     const file = FUNCTIONS + slug + "/index.ts";
-    const source = await readFile(new URL(file, ROOT), "utf8");
+    const source = await readFile(devPackage ? packaged(slug, "restore") : new URL(file, ROOT), "utf8");
     const oldPrefix = source.replace(/\r\n/g, "\n").split(marker)[0];
     const newSource = files.get(file);
     assert.ok(
@@ -188,4 +199,15 @@ test("runtime DLQ, Support and versioning proxies return the staff denial before
       assert.equal(fixture.privilegedCalls(), 0);
     }
   }
+});
+
+test("the DEV DLQ replacement keeps the existing action list without the diagnostic", {
+  skip: !devPackage,
+}, async () => {
+  const slug = "ops-telemetry-admin-proxy";
+  const fixture = activateProxy(slug, { ok: true, profile: { id: "admin-fixture" } });
+  const response = await fixture.handle("diagnose_ops_service_role");
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "unsupported_action");
+  assert.equal(fixture.privilegedCalls(), 0);
 });

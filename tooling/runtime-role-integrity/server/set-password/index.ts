@@ -1,3 +1,4 @@
+import { serve } from "https://deno.land/std@0.193.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createPasswordHandler } from "./handler.ts";
 
@@ -14,7 +15,7 @@ if (!url || !publishableKey || !secretKey) {
 const backend = createClient(url, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-Deno.serve(createPasswordHandler({
+serve(createPasswordHandler({
   authOrigin: url,
   publishableKey,
   readRotationVersion: async (id) => {

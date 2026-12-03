@@ -308,6 +308,7 @@ begin
     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and p.proname in (
       'ops_sync_upsert_runtime_config', 'ops_sync_claim_outbox', 'ops_sync_cleanup', 'ops_sync_enqueue',
+      'ops_sync_trigger_cold_dispatch', 'support_macros_trigger_cold_dispatch',
       'support_cleanup', 'obs_upsert_issue', 'obs_upsert_error_catalog'
     )
   loop
@@ -320,6 +321,64 @@ begin
   end loop;
 end;
 $$;
+
+-- Los clientes de máquina conservan sus permisos. El rol autenticado ya
+-- pasa por versioning_is_admin(); el rol anónimo no debe entrar al definer.
+do $$
+declare
+  routine regprocedure;
+begin
+  foreach routine in array array[
+    'public.versioning_promote_release(text,text,text,text,text,text)'::regprocedure,
+    'public.versioning_request_deploy(text,text,text,text,text,jsonb)'::regprocedure,
+    'public.versioning_approve_deploy_request(uuid,text,boolean,text)'::regprocedure,
+    'public.versioning_reject_deploy_request(uuid,text,text)'::regprocedure,
+    'public.versioning_execute_deploy_request(uuid,text,text,text,text,jsonb)'::regprocedure,
+    'public.versioning_finalize_deploy_request(uuid,text,text,text,text,jsonb)'::regprocedure
+  ] loop
+    execute format('revoke execute on function %s from public, anon', routine);
+    if pg_catalog.has_function_privilege('anon', routine::oid, 'EXECUTE')
+       or not pg_catalog.has_function_privilege('authenticated', routine::oid, 'EXECUTE')
+       or not pg_catalog.has_function_privilege('service_role', routine::oid, 'EXECUTE') then
+      raise exception 'runtime_versioning_rpc_unexpected_acl: %', routine;
+    end if;
+  end loop;
+end;
+$$;
+
+-- La lectura pública de categorías resuelve alias en el registro local.
+-- Las entradas expiradas se excluyen sin invocar la poda ni la sincronización.
+create or replace function public.support_resolve_cached_app_channel(p_value text)
+returns text
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with request as (
+    select public.support_normalize_app_key(
+             case when lower(btrim(p_value)) in ('support', 'soporte', 'admin_support', 'support_admin')
+                  then 'referidos_app' else p_value end,
+             'prelaunch_web'
+           ) as app,
+           public.resolve_default_tenant_id() as tenant
+  ), visible as (
+    select s.app_key, s.is_active, s.updated_at,
+           (s.app_key = r.app or lower(s.app_code) = r.app or r.app = any(s.aliases)) as exact_match
+    from public.support_apps s
+    join request r on s.tenant_id = r.tenant
+    where (s.is_active or s.purge_after is null or s.purge_after > now())
+      and (s.app_key = 'prelaunch_web' or s.app_key = r.app
+           or lower(s.app_code) = r.app or r.app = any(s.aliases))
+  )
+  select coalesce(
+    (select app_key from visible
+     order by exact_match desc nulls last, is_active desc, updated_at desc, app_key limit 1),
+    'prelaunch_web'
+  );
+$$;
+revoke execute on function public.support_resolve_cached_app_channel(text) from public, anon, authenticated;
+grant execute on function public.support_resolve_cached_app_channel(text) to service_role;
 
 create or replace function public.support_apps_prune_expired(p_tenant_id uuid default null)
 returns integer
@@ -374,6 +433,7 @@ begin
        or pg_catalog.has_table_privilege(role_name, 'public.user_session_devices', 'DELETE, TRUNCATE, TRIGGER')
        or pg_catalog.has_function_privilege(role_name, 'public.prune_user_session_devices(uuid)', 'EXECUTE')
        or pg_catalog.has_function_privilege(role_name, 'public.runtime_confirm_password_rotation(uuid,uuid)', 'EXECUTE')
+       or pg_catalog.has_function_privilege(role_name, 'public.support_resolve_cached_app_channel(text)', 'EXECUTE')
        or pg_catalog.has_function_privilege(role_name, 'public.support_apps_prune_expired(uuid)', 'EXECUTE')
   ) or not pg_catalog.has_table_privilege('authenticated', 'public.user_session_devices', 'SELECT')
     or not pg_catalog.has_function_privilege('service_role', 'public.prune_user_session_devices(uuid)', 'EXECUTE')

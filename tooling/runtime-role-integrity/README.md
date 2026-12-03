@@ -2,6 +2,8 @@
 
 Intervención coordinada de integridad de roles y rotación de personal, revisada sobre `279c718`. La base conserva los flujos PWA y Android y las variantes del catálogo ya auditadas. Los candidatos SQL y Edge están bajo `tooling/`, fuera de las rutas activas.
 
+La preparación posterior para DEV, con fuentes activas verificadas, está en el [procedimiento del paquete local](dev-edge/README.md).
+
 ## Contexto y alcance
 
 OPS registra `0.2.2` como promovida hasta PROD. Los sitios Netlify de STAGING y PROD publican `0.1.7`. Promoción y publicación son pasos deliberadamente distintos del flujo. Ahorrar créditos de Netlify es una explicación plausible de la decisión histórica de dejar `0.2.2` sin publicar. La intención no está confirmada. El parche de autorización SQL puede validarse y aplicarse independientemente de la PWA y del versionado de OPS.

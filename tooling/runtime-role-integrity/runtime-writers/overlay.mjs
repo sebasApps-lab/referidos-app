@@ -132,6 +132,20 @@ const canonicalSessionAuth = `  const {
   } = await supabasePublic.auth.getUser(token);
   if (error || !user || user.id !== decodeJwtPayload(token)?.sub) {`;
 
+const gatewaySessionFallback = `    // Edge gateway already enforces JWT validity before invoking the function.
+    // If Auth lookup is temporarily inconsistent (e.g. session_not_found), we
+    // still proceed with JWT claims for bootstrap/session flows.
+    const fallbackUserId = getUserIdFromToken(token);
+    if (fallbackUserId && tokenLooksLikeAuthenticatedSession(token)) {
+      return {
+        ok: true as const,
+        token,
+        user: { id: fallbackUserId },
+      };
+    }
+
+`;
+
 export function applyWriterOverlay(name, sourceText) {
   const lineEnding = sourceText.includes("\r\n") ? "\r\n" : "\n";
   let source = sourceText.replaceAll("\r\n", "\n");
@@ -147,6 +161,12 @@ export function applyWriterOverlay(name, sourceText) {
     source = replaceOnce(source, `.select("id")\n      ${mixedIdentityFilter}`, '.select("id")\n      .eq("id_auth", user.id);');
     source = replaceOnce(source, `.delete()\n      ${mixedIdentityFilter}`, '.delete()\n      .eq("id_auth", user.id);');
   } else if (name === "_shared/session.ts") {
+    if (source.includes("function tokenLooksLikeAuthenticatedSession(")) {
+      source = replaceOnce(source, gatewaySessionFallback, "");
+      const legacyClaimCheck = source.match(/^function tokenLooksLikeAuthenticatedSession\([\s\S]*?\n}\n\n/m);
+      if (!legacyClaimCheck) throw new Error("Cambió el fallback de autenticación.");
+      source = replaceOnce(source, legacyClaimCheck[0], "");
+    }
     source = replaceOnce(source, sessionAuthProbe, canonicalSessionAuth);
     source = replaceOnce(source, "    user: resolvedUser,", "    user,");
   } else {

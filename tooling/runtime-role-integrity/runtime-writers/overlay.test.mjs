@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
+import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { applyWriterOverlay } from "./overlay.mjs";
@@ -8,10 +9,19 @@ import { applyWriterOverlay } from "./overlay.mjs";
 const user = { id: "actor", email: "actor@example.invalid" };
 const profile = { id: "profile", id_auth: user.id, nombre: "Nombre", apellido: "Apellido",
   fecha_nacimiento: "2000-01-01", genero: "otro" };
+const devPackage = process.env.RUNTIME_ROLE_EDGE_PACKAGE;
+
+function loadWriter(slug, path) {
+  if (devPackage) {
+    return readFileSync(join(devPackage, "candidate", slug, "supabase", "functions", path), "utf8");
+  }
+  const file = new URL("../../../apps/referidos-app/supabase/functions/" + path, import.meta.url);
+  const overlayName = path.startsWith("_shared/") ? path : slug;
+  return applyWriterOverlay(overlayName, readFileSync(file, "utf8"));
+}
 
 function load(name, resultFor) {
-  const file = new URL(`../../../apps/referidos-app/supabase/functions/${name}/index.ts`, import.meta.url);
-  const transformed = applyWriterOverlay(name, readFileSync(file, "utf8"));
+  const transformed = loadWriter(name, name + "/index.ts");
   const imports = /^import \{ (serve|createClient) \} from "https:\/\/[^"\n]+";\r?$/gm;
   assert.equal([...transformed.matchAll(imports)].length, 2);
   const calls = [];
@@ -137,8 +147,7 @@ test("deletion uses the Auth principal for related records and the profile", asy
 });
 
 test("session authentication validates only against the runtime and binds the verified bearer subject", async () => {
-  const file = new URL("../../../apps/referidos-app/supabase/functions/_shared/session.ts", import.meta.url);
-  const source = applyWriterOverlay("_shared/session.ts", readFileSync(file, "utf8"));
+  const source = loadWriter("session-register", "_shared/session.ts");
   const imports = /^import \{ createClient \} from "https:\/\/[^"\n]+";\r?$/gm;
   assert.equal([...source.matchAll(imports)].length, 1);
   const calls = [];
@@ -169,7 +178,8 @@ test("session authentication validates only against the runtime and binds the ve
     return new Request("https://ingress.example.invalid", { headers });
   }
 
-  const bearer = `synthetic.${Buffer.from(JSON.stringify({ sub: user.id })).toString("base64url")}.stub`;
+  const claims = { sub: user.id, aud: "authenticated", session_id: "synthetic-session" };
+  const bearer = `synthetic.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.stub`;
   assert.equal((await getAuthedUser(request(), {})).response.status, 401);
   assert.deepEqual(calls, []);
   const accepted = await getAuthedUser(request(bearer), {});

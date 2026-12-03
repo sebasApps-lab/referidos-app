@@ -76,7 +76,7 @@ function removeUnusedProfileImports(source) {
   return source;
 }
 
-function replaceGate(source, entry) {
+export function replaceGate(source, entry) {
   const normalized = source.replace(/\r\n/g, "\n");
   const fingerprint = createHash("sha256").update(normalized).digest("hex");
   if (fingerprint !== entry.sourceSha256) {

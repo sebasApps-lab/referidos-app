@@ -9,12 +9,17 @@ $patch = [System.IO.Path]::GetFullPath((Join-Path $fixtureDirectory '../migratio
 $fixture = Join-Path $fixtureDirectory 'fixture.sql'
 $assertions = Join-Path $fixtureDirectory 'authority.test.sql'
 $rotationAssertions = Join-Path $fixtureDirectory 'password-rotation.test.sql'
+$routeAssertions = Join-Path $fixtureDirectory 'alternative-routes.test.sql'
 $preflight = Join-Path $fixtureDirectory '../preflight-dev.read-only.sql'
 $sourceMigrations = @{
     tenant_migration = '20260303_000025_usuarios_auto_tenant.sql'
     session_migration = '20260206_000001_user_session_devices.sql'
     session_metadata_migration = '20260207_000002_user_session_devices_ua_hash_only.sql'
     session_hardening_migration = '20260208_000003_user_session_devices_hardening.sql'
+    versioning_system = '20260220_000014_versioning_system.sql'
+    versioning_deploy_gate = '20260221_000015_versioning_deploy_gate.sql'
+    versioning_request_env_guard = '20260223_000017_versioning_request_deploy_env_guard.sql'
+    versioning_finalize = '20260224_000018_versioning_deploy_artifact_finalize.sql'
 }
 $fixtureArguments = @()
 foreach ($entry in $sourceMigrations.GetEnumerator()) {
@@ -22,7 +27,7 @@ foreach ($entry in $sourceMigrations.GetEnumerator()) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required migration missing: $($entry.Value)" }
     $fixtureArguments += @('-v', "$($entry.Key)=$($file.Replace('\','/'))")
 }
-foreach ($file in @($patch, $fixture, $assertions, $rotationAssertions, $preflight)) {
+foreach ($file in @($patch, $fixture, $assertions, $rotationAssertions, $routeAssertions, $preflight)) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required local test file missing: $file" }
 }
 
@@ -86,6 +91,7 @@ try {
         Invoke-LocalPsql $database @('-f', $patch)
         Invoke-LocalPsql $database @('-f', $assertions)
         Invoke-LocalPsql $database @('-f', $rotationAssertions)
+        Invoke-LocalPsql $database @('-f', $routeAssertions)
         Invoke-LocalPsql $database @('-f', $preflight) | Out-Null
         Write-Output "PASS runtime-role fixture $environment (applied twice)"
     }

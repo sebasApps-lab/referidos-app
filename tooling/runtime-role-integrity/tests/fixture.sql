@@ -132,10 +132,24 @@ CREATE POLICY fixture_support_agent_own ON public.support_agent_profiles
 
 CREATE TABLE public.support_apps (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+  app_key text NOT NULL DEFAULT 'referidos_app',
+  app_code text NOT NULL DEFAULT 'referidos-pwa',
+  aliases text[] NOT NULL DEFAULT '{}',
+  updated_at timestamptz NOT NULL DEFAULT now(),
   is_active boolean NOT NULL,
   purge_after timestamptz
 );
 ALTER TABLE public.support_apps ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.support_apps TO service_role;
+CREATE FUNCTION public.support_normalize_app_key(p_value text, p_fallback text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE lower(btrim(p_value))
+    WHEN 'landing' THEN 'prelaunch_web'
+    WHEN 'android' THEN 'android_app'
+    WHEN 'pwa' THEN 'referidos_app'
+    ELSE coalesce(nullif(lower(btrim(p_value)),''),p_fallback)
+  END
+$$;
 CREATE FUNCTION public.current_usuario_tenant_id() RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT tenant_id FROM public.usuarios WHERE id_auth = auth.uid();
@@ -174,6 +188,26 @@ CREATE FUNCTION public.ops_sync_upsert_runtime_config(text, text, boolean, text)
 RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT true $$;
 GRANT EXECUTE ON FUNCTION public.ops_sync_upsert_runtime_config(text, text, boolean, text)
   TO authenticated, service_role;
+
+-- Inert dispatchers model the hosted grants without a network extension.
+CREATE FUNCTION public.support_macros_trigger_cold_dispatch()
+RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1::bigint $$;
+CREATE FUNCTION public.ops_sync_trigger_cold_dispatch()
+RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1::bigint $$;
+GRANT EXECUTE ON FUNCTION public.support_macros_trigger_cold_dispatch(), public.ops_sync_trigger_cold_dispatch()
+  TO public, anon, authenticated, service_role;
+
+CREATE SCHEMA extensions;
+CREATE FUNCTION public.touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END
+$$;
+\ir :versioning_system
+\ir :versioning_deploy_gate
+\ir :versioning_request_env_guard
+\ir :versioning_finalize
 
 CREATE FUNCTION public.ensure_support_agent_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public AS $$
