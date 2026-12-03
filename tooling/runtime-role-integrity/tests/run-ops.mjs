@@ -36,6 +36,7 @@ try {
     "--deny-ffi",
     originalSuite,
     roleSuite,
+    "set-password.test.ts",
   ], {
     cwd: testsDirectory,
     stdio: "inherit",

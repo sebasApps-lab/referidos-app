@@ -20,6 +20,34 @@ begin
 end;
 $$;
 
+-- GoTrue UpdatePassword escribe el hash y recovery_token en la misma
+-- sentencia. El mantenimiento de hash al iniciar sesión escribe sólo el hash.
+create or replace function public.runtime_sync_completed_password_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.usuarios
+  set must_change_password = false, has_password = true
+  where id_auth = new.id
+    and (must_change_password is distinct from false or has_password is distinct from true);
+  return new;
+end;
+$$;
+
+revoke all on function public.runtime_sync_completed_password_change()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists trg_runtime_sync_completed_password_change on auth.users;
+create trigger trg_runtime_sync_completed_password_change
+after update of recovery_token on auth.users
+for each row
+when (old.encrypted_password is distinct from new.encrypted_password
+      and nullif(new.encrypted_password, '') is not null)
+execute function public.runtime_sync_completed_password_change();
+
 create or replace function public.runtime_current_profile_auth_facts()
 returns table (email text, email_verified boolean)
 language sql
@@ -89,6 +117,10 @@ begin
      is distinct from
      row(old.id, old.id_auth, old.tenant_id, old.public_id, old.email, old.email_verificado) then
     raise exception 'runtime_profile_identity_is_server_managed' using errcode = '42501';
+  end if;
+
+  if new.must_change_password is distinct from old.must_change_password then
+    raise exception 'runtime_profile_password_rotation_is_server_managed' using errcode = '42501';
   end if;
 
   if row(new.role, new.account_status) is distinct from row(old.role, old.account_status) then

@@ -269,4 +269,93 @@ SELECT testkit.assert_true(EXISTS(SELECT FROM public.user_session_devices WHERE 
   AND NOT EXISTS(SELECT FROM public.user_session_devices WHERE session_id='30000000-0000-4000-8000-000000000011'),
   'legitimate service device maintenance preserves current and out-of-scope sessions');
 
+-- These fixture-only functions compare the same protected operation under
+-- different connection identities. They roll back with the assertions below.
+CREATE FUNCTION testkit.assert_sql_identity(label text, expected text[])
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE observed text[] := ARRAY[session_user::text, current_user::text, current_setting('role', true)];
+BEGIN
+  PERFORM testkit.assert_true(observed = expected, label || ' SQL identity');
+  RETURN format('%s | session_user=%s current_user=%s role=%s', label, observed[1], observed[2], observed[3]);
+END $$;
+
+CREATE FUNCTION testkit.definer_sql_identity(label text, expected text[])
+RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  SELECT testkit.assert_sql_identity(label, expected);
+$$;
+
+CREATE FUNCTION testkit.definer_assign_role(profile_auth_id uuid, next_role text)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  UPDATE public.usuarios SET role=next_role WHERE id_auth=profile_auth_id;
+$$;
+
+REVOKE EXECUTE ON FUNCTION testkit.definer_sql_identity(text,text[]) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION testkit.definer_assign_role(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION testkit.definer_sql_identity(text,text[]) TO authenticated,supabase_auth_admin;
+GRANT EXECUTE ON FUNCTION testkit.definer_assign_role(uuid,text) TO authenticated,supabase_auth_admin;
+
+SET LOCAL SESSION AUTHORIZATION authenticator;
+SET LOCAL ROLE authenticated;
+SELECT testkit.set_claims('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001');
+SELECT testkit.assert_sql_identity('PostgREST user',ARRAY['authenticator','authenticated','authenticated']);
+SELECT testkit.definer_sql_identity('PostgREST user in definer',ARRAY['authenticator','postgres','authenticated']);
+UPDATE public.usuarios SET nombre='PostgREST profile edit' WHERE id_auth=auth.uid();
+SELECT testkit.assert_true((SELECT nombre='PostgREST profile edit' FROM public.usuarios WHERE id_auth=auth.uid()),
+  'PostgREST user can edit an ordinary profile field');
+SELECT testkit.expect_denied($q$
+  SELECT testkit.definer_assign_role(auth.uid(),'admin');
+$q$, 'owner execution inside a definer cannot assign roles on behalf of a PostgREST user');
+
+SELECT testkit.set_claims('20000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000003');
+SELECT testkit.assert_true(public.is_admin(), 'PostgREST JWT belongs to an existing app admin');
+SELECT testkit.expect_denied($q$
+  SELECT testkit.definer_assign_role('20000000-0000-4000-8000-000000000001','admin');
+$q$, 'app admin remains an authenticated SQL caller even inside a definer');
+
+-- Exercise the SQL role as well as the simulated JWT metadata. A claim does
+-- not promote a connection in the absence of the actual PostgreSQL identity.
+SELECT testkit.set_claims('20000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000003','service_role');
+SELECT testkit.expect_denied($q$
+  UPDATE public.usuarios SET role='admin' WHERE id_auth='20000000-0000-4000-8000-000000000001';
+$q$, 'a request claim cannot substitute for the service SQL role');
+SELECT testkit.expect_denied($q$
+  SELECT testkit.definer_assign_role('20000000-0000-4000-8000-000000000001','admin');
+$q$, 'request metadata cannot make an authenticated connection trusted');
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT testkit.set_claims(NULL,NULL,'service_role');
+SELECT testkit.assert_sql_identity('Edge service through PostgREST',ARRAY['authenticator','service_role','service_role']);
+UPDATE public.usuarios SET account_status='pending'
+WHERE id_auth='20000000-0000-4000-8000-000000000002';
+UPDATE public.usuarios SET account_status='active'
+WHERE id_auth='20000000-0000-4000-8000-000000000002';
+SELECT testkit.assert_true((SELECT account_status='active' FROM public.usuarios
+  WHERE id_auth='20000000-0000-4000-8000-000000000002'), 'Edge service reaches protected status through its SQL role');
+RESET ROLE;
+SET LOCAL SESSION AUTHORIZATION DEFAULT;
+
+SET LOCAL SESSION AUTHORIZATION supabase_auth_admin;
+SELECT testkit.set_claims(NULL,NULL,'supabase_auth_admin');
+SELECT testkit.assert_sql_identity('Auth database connection',ARRAY['supabase_auth_admin','supabase_auth_admin','none']);
+SELECT testkit.definer_sql_identity('Auth connection in definer',ARRAY['supabase_auth_admin','postgres','none']);
+UPDATE auth.users SET email='auth-connection-client@fixture.invalid',
+  raw_user_meta_data='{"role":"admin","nombre":"Auth connection update"}'::jsonb
+WHERE id='20000000-0000-4000-8000-000000000001';
+-- The authorized connection can execute an operator-owned definer helper, but
+-- the Auth sync trigger itself must always ignore client role metadata.
+SELECT testkit.definer_assign_role('20000000-0000-4000-8000-000000000004','dev');
+SET LOCAL SESSION AUTHORIZATION DEFAULT;
+SELECT testkit.assert_true((SELECT role='cliente' AND email='auth-connection-client@fixture.invalid'
+  AND nombre='Auth connection update' FROM public.usuarios
+  WHERE id_auth='20000000-0000-4000-8000-000000000001'), 'Auth sync preserves role on the real connection shape');
+SELECT testkit.assert_true((SELECT role='dev' FROM public.usuarios
+  WHERE id_auth='20000000-0000-4000-8000-000000000004'), 'trusted Auth connection can run a trusted synthetic definer');
+
+SELECT testkit.set_claims(NULL,NULL,'postgres');
+SELECT testkit.assert_sql_identity('Manual PostgreSQL operator',ARRAY['postgres','postgres','none']);
+UPDATE public.usuarios SET role='admin' WHERE id_auth='20000000-0000-4000-8000-000000000004';
+SELECT testkit.assert_true((SELECT role='admin' FROM public.usuarios
+  WHERE id_auth='20000000-0000-4000-8000-000000000004'), 'manual trusted SQL operator retains role assignment');
+
 ROLLBACK;

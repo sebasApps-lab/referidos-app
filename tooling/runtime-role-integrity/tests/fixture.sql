@@ -36,11 +36,19 @@ CREATE TABLE auth.users (
   email text,
   phone text,
   email_confirmed_at timestamptz,
+  deleted_at timestamptz,
+  banned_until timestamptz,
   encrypted_password text,
+  recovery_token text NOT NULL DEFAULT '',
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb,
   raw_app_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users TO supabase_auth_admin;
+
+CREATE SCHEMA supabase_migrations;
+CREATE TABLE supabase_migrations.schema_migrations (
+  version text PRIMARY KEY, name text, statements text[]
+);
 
 CREATE TABLE public.tenants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

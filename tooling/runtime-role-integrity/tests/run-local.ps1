@@ -8,6 +8,8 @@ $runtimeMigrations = Join-Path $repository 'apps/referidos-app/supabase/migratio
 $patch = [System.IO.Path]::GetFullPath((Join-Path $fixtureDirectory '../migration/20261202000001_runtime_usuario_authority.sql'))
 $fixture = Join-Path $fixtureDirectory 'fixture.sql'
 $assertions = Join-Path $fixtureDirectory 'authority.test.sql'
+$rotationAssertions = Join-Path $fixtureDirectory 'password-rotation.test.sql'
+$preflight = Join-Path $fixtureDirectory '../preflight-dev.read-only.sql'
 $sourceMigrations = @{
     tenant_migration = '20260303_000025_usuarios_auto_tenant.sql'
     session_migration = '20260206_000001_user_session_devices.sql'
@@ -20,7 +22,7 @@ foreach ($entry in $sourceMigrations.GetEnumerator()) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required migration missing: $($entry.Value)" }
     $fixtureArguments += @('-v', "$($entry.Key)=$($file.Replace('\','/'))")
 }
-foreach ($file in @($patch, $fixture, $assertions)) {
+foreach ($file in @($patch, $fixture, $assertions, $rotationAssertions, $preflight)) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required local test file missing: $file" }
 }
 
@@ -79,9 +81,12 @@ try {
         Invoke-LocalPsql 'postgres' @('-c', "CREATE DATABASE $database TEMPLATE template0")
         $legacyDev = if ($environment -eq 'dev') { 'true' } else { 'false' }
         Invoke-LocalPsql $database ($fixtureArguments + @('-v', "legacy_dev=$legacyDev", '-f', $fixture))
+        Invoke-LocalPsql $database @('-f', $preflight) | Out-Null
         Invoke-LocalPsql $database @('-f', $patch)
         Invoke-LocalPsql $database @('-f', $patch)
         Invoke-LocalPsql $database @('-f', $assertions)
+        Invoke-LocalPsql $database @('-f', $rotationAssertions)
+        Invoke-LocalPsql $database @('-f', $preflight) | Out-Null
         Write-Output "PASS runtime-role fixture $environment (applied twice)"
     }
 } finally {
