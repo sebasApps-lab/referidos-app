@@ -1,0 +1,102 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$fixtureDirectory = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\', '/')
+$repository = [System.IO.Path]::GetFullPath((Join-Path $fixtureDirectory '../../..'))
+$runtimeMigrations = Join-Path $repository 'apps/referidos-app/supabase/migrations'
+$patch = [System.IO.Path]::GetFullPath((Join-Path $fixtureDirectory '../migration/20261202000001_runtime_usuario_authority.sql'))
+$fixture = Join-Path $fixtureDirectory 'fixture.sql'
+$assertions = Join-Path $fixtureDirectory 'authority.test.sql'
+$sourceMigrations = @{
+    tenant_migration = '20260303_000025_usuarios_auto_tenant.sql'
+    session_migration = '20260206_000001_user_session_devices.sql'
+    session_metadata_migration = '20260207_000002_user_session_devices_ua_hash_only.sql'
+    session_hardening_migration = '20260208_000003_user_session_devices_hardening.sql'
+}
+$fixtureArguments = @()
+foreach ($entry in $sourceMigrations.GetEnumerator()) {
+    $file = Join-Path $runtimeMigrations $entry.Value
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required migration missing: $($entry.Value)" }
+    $fixtureArguments += @('-v', "$($entry.Key)=$($file.Replace('\','/'))")
+}
+foreach ($file in @($patch, $fixture, $assertions)) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required local test file missing: $file" }
+}
+
+$initdb = (Get-Command initdb.exe -CommandType Application).Source
+$pgctl = (Get-Command pg_ctl.exe -CommandType Application).Source
+$psql = (Get-Command psql.exe -CommandType Application).Source
+
+$runDirectory = [System.IO.Path]::GetFullPath((Join-Path $fixtureDirectory ('.cluster-' + [guid]::NewGuid().ToString('N'))))
+$fixturePrefix = $fixtureDirectory + [System.IO.Path]::DirectorySeparatorChar
+if (-not $runDirectory.StartsWith($fixturePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Generated cluster must stay under the tests directory.'
+}
+$dataDirectory = Join-Path $runDirectory 'data'
+$clusterLog = Join-Path $runDirectory 'postgres.log'
+
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+try {
+    $listener.Start()
+    $port = $listener.LocalEndpoint.Port
+} finally {
+    $listener.Stop()
+}
+
+function Invoke-LocalPsql([string]$Database, [string[]]$Arguments) {
+    $connection = "host=127.0.0.1 hostaddr=127.0.0.1 port=$port dbname=$Database user=postgres sslmode=disable gssencmode=disable connect_timeout=5"
+    $lines = & $psql -X -w -q --set=ON_ERROR_STOP=1 --dbname $connection @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "psql failed in $Database with exit code $LASTEXITCODE" }
+    $lines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+}
+
+$clusterMayBeRunning = $false
+New-Item -Path $runDirectory -ItemType Directory | Out-Null
+try {
+    & $initdb -D $dataDirectory -U postgres -A trust --encoding=UTF8 --no-locale | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "initdb failed with exit code $LASTEXITCODE" }
+
+    $clusterMayBeRunning = $true
+    $launcher = Start-Process -FilePath $pgctl -WindowStyle Hidden -PassThru -ArgumentList @(
+        'start', '-w', '-t', '30', '-D', ('"' + $dataDirectory + '"'),
+        '-l', ('"' + $clusterLog + '"'), '-o', ('"-h 127.0.0.1 -p ' + $port + '"')
+    )
+    try {
+        if (-not $launcher.WaitForExit(40000)) { throw 'pg_ctl did not finish starting the isolated cluster.' }
+        if ($launcher.ExitCode -ne 0) { throw "pg_ctl start failed with exit code $($launcher.ExitCode)" }
+    } finally {
+        $launcher.Dispose()
+    }
+
+    $reported = (Invoke-LocalPsql 'postgres' @('-At', '-c', 'show data_directory') | Out-String).Trim()
+    if (-not [System.IO.Path]::GetFullPath($reported).Equals($dataDirectory, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Server data directory does not match the generated isolated cluster.'
+    }
+
+    foreach ($environment in @('dev','staging','prod')) {
+        $database = "runtime_role_fixture_$environment"
+        Invoke-LocalPsql 'postgres' @('-c', "CREATE DATABASE $database TEMPLATE template0")
+        $legacyDev = if ($environment -eq 'dev') { 'true' } else { 'false' }
+        Invoke-LocalPsql $database ($fixtureArguments + @('-v', "legacy_dev=$legacyDev", '-f', $fixture))
+        Invoke-LocalPsql $database @('-f', $patch)
+        Invoke-LocalPsql $database @('-f', $patch)
+        Invoke-LocalPsql $database @('-f', $assertions)
+        Write-Output "PASS runtime-role fixture $environment (applied twice)"
+    }
+} finally {
+    $mayRemove = $true
+    if ($clusterMayBeRunning -and (Test-Path -LiteralPath (Join-Path $dataDirectory 'postmaster.pid'))) {
+        & $pgctl stop -w -t 30 -m fast -D $dataDirectory | Out-Null
+        $mayRemove = ($LASTEXITCODE -eq 0)
+        if (-not $mayRemove) { Write-Warning 'The isolated cluster did not confirm shutdown. Its directory was retained.' }
+    }
+    if ($mayRemove -and (Test-Path -LiteralPath $runDirectory)) {
+        $resolved = (Resolve-Path -LiteralPath $runDirectory).ProviderPath
+        if (-not $resolved.Equals($runDirectory, [StringComparison]::OrdinalIgnoreCase) -or
+            -not $resolved.StartsWith($fixturePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Refusing to clean up an unexpected directory.'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
