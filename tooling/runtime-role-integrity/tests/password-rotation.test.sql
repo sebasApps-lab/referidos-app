@@ -25,6 +25,8 @@ $q$, 'staff cannot call the server confirmation');
 select testkit.assert_true(not public.is_support(), 'staff role helper denies pending rotation');
 select testkit.assert_true(not exists(select 1 from public.support_agent_profiles),
   'direct PostgREST does not bypass the rotation requirement');
+select testkit.assert_true(public.obs_is_support() and not exists(select 1 from public.obs_policy_rules),
+  'observability policies that still check the stored role obey the rotation requirement');
 select testkit.expect_denied($q$select * from public.ops_sync_runtime_config$q$,
   'a staff token cannot read dispatcher configuration');
 select testkit.expect_denied($q$
@@ -32,6 +34,16 @@ select testkit.expect_denied($q$
 $q$, 'staff cannot invoke the machine configuration definer');
 select testkit.expect_denied($q$select public.support_apps_prune_expired(null)$q$,
   'staff cannot invoke protected support retention');
+select testkit.expect_denied($q$select public.support_cleanup()$q$,
+  'staff cannot invoke maintenance through a definer');
+select testkit.assert_true(not exists (
+    select 1 from (values ('support_cleanup()'),
+      ('obs_upsert_issue(uuid,text,text,text,timestamptz,text)'),
+      ('obs_upsert_error_catalog(uuid,text,uuid,text,text,text,jsonb,timestamptz)')) as apis(signature)
+    where has_function_privilege('anon', 'public.' || signature, 'EXECUTE')
+       or has_function_privilege('authenticated', 'public.' || signature, 'EXECUTE')
+       or not has_function_privilege('service_role', 'public.' || signature, 'EXECUTE')
+  ), 'both client roles lose the machine RPCs and service_role retains them');
 reset role;
 reset session authorization;
 
@@ -82,6 +94,8 @@ select testkit.assert_true((select not must_change_password and has_password and
 select testkit.assert_true(public.is_support(), 'active session can use support after rotation');
 select testkit.assert_true(exists(select 1 from public.support_agent_profiles),
   'direct PostgREST restores authorized access after rotation');
+select testkit.assert_true(exists(select 1 from public.obs_policy_rules),
+  'an authorized support user can read the observability policy after rotation');
 reset role;
 reset session authorization;
 

@@ -141,6 +141,30 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT tenant_id FROM public.usuarios WHERE id_auth = auth.uid();
 $$;
 
+-- The old observability policy checks the stored role independently of is_admin/is_support.
+CREATE FUNCTION public.obs_is_support() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (SELECT FROM public.usuarios WHERE id_auth = auth.uid() AND role = 'soporte');
+$$;
+CREATE TABLE public.obs_policy_rules (enabled boolean NOT NULL);
+INSERT INTO public.obs_policy_rules VALUES (true);
+ALTER TABLE public.obs_policy_rules ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.obs_policy_rules TO authenticated;
+CREATE POLICY fixture_obs_policy_read ON public.obs_policy_rules FOR SELECT TO authenticated
+  USING (public.obs_is_support());
+
+-- Definer signatures reproduce the DEV ACL. Fixture bodies are inert.
+CREATE FUNCTION public.support_cleanup() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN RETURN; END $$;
+CREATE FUNCTION public.obs_upsert_issue(uuid, text, text, text, timestamptz, text) RETURNS uuid
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT $1 $$;
+CREATE FUNCTION public.obs_upsert_error_catalog(uuid, text, uuid, text, text, text, jsonb, timestamptz)
+RETURNS uuid LANGUAGE sql SECURITY DEFINER AS $$ SELECT $1 $$;
+GRANT EXECUTE ON FUNCTION public.support_cleanup(),
+  public.obs_upsert_issue(uuid,text,text,text,timestamptz,text),
+  public.obs_upsert_error_catalog(uuid,text,uuid,text,text,text,jsonb,timestamptz)
+  TO public, anon, authenticated, service_role;
+
 CREATE TABLE public.ops_sync_runtime_config (placeholder boolean);
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.ops_sync_runtime_config TO authenticated, service_role;
 ALTER TABLE public.ops_sync_runtime_config ENABLE ROW LEVEL SECURITY;

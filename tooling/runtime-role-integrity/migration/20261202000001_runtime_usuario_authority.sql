@@ -270,6 +270,8 @@ begin
     'support_macro_categories_cache', 'support_macro_sync_state', 'support_macro_usage_events',
     'support_apps', 'support_app_sync_state', 'support_runtime_flags',
     'anon_support_profiles', 'obs_issues', 'obs_events', 'obs_event_attachments',
+    'obs_policy_rules', 'obs_releases', 'obs_error_catalog',
+    'obs_release_snapshots', 'obs_release_snapshot_components',
     'ops_sync_outbox'
   ] loop
     if to_regclass('public.' || target) is null then continue; end if;
@@ -299,20 +301,21 @@ begin
     end if;
   end if;
 
-  -- Son contratos máquina/operador. El cuerpo SECURITY DEFINER de varios
-  -- acepta auth.uid() nulo, así que RLS o la ACL de la tabla no bastan.
+  -- Estas RPC son de máquina u operador. Los definers pueden escribir
+  -- sin pasar por las políticas aplicadas al usuario por PostgREST.
   for routine in
     select p.oid::regprocedure from pg_catalog.pg_proc p
     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and p.proname in (
-      'ops_sync_upsert_runtime_config', 'ops_sync_claim_outbox', 'ops_sync_cleanup', 'ops_sync_enqueue'
+      'ops_sync_upsert_runtime_config', 'ops_sync_claim_outbox', 'ops_sync_cleanup', 'ops_sync_enqueue',
+      'support_cleanup', 'obs_upsert_issue', 'obs_upsert_error_catalog'
     )
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', routine);
     execute format('grant execute on function %s to service_role', routine);
     if pg_catalog.has_function_privilege('anon', routine::oid, 'EXECUTE')
        or pg_catalog.has_function_privilege('authenticated', routine::oid, 'EXECUTE') then
-      raise exception 'runtime_ops_dispatch_rpc_client_acl: %', routine;
+      raise exception 'runtime_machine_rpc_client_acl: %', routine;
     end if;
   end loop;
 end;
