@@ -10,12 +10,14 @@ function probe({
   authResult = () => Response.json({ id }),
   lookup = () => Response.json({ id }),
   profileExists = true,
+  readError,
   activeSession = true,
   confirm = () => Promise.resolve(true),
 }: {
   authResult?: (request: Request) => Response | Promise<Response>;
   lookup?: () => Response;
   profileExists?: boolean;
+  readError?: Error;
   activeSession?: boolean;
   confirm?: () => Promise<boolean>;
 } = {}) {
@@ -43,6 +45,7 @@ function probe({
     readRotationVersion: (authId) => {
       calls.push("read");
       assert.equal(authId, id);
+      if (readError) return Promise.reject(readError);
       return Promise.resolve(profileExists ? version : null);
     },
     confirmRotation: (authId, generation) => {
@@ -194,4 +197,19 @@ Deno.test("a known profile with a revoked or unregistered device cannot change i
   const { calls, send } = probe({ activeSession: false });
   assert.equal((await send()).status, 403);
   assert.deepEqual(calls, ["GET", "read", "session"]);
+});
+
+Deno.test("an unavailable rotation schema is distinct from a missing profile and blocks the Auth write", async () => {
+  const { calls, send } = probe({
+    readError: new Error(
+      "fixture: password_rotation_version column unavailable",
+    ),
+  });
+  const response = await send();
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    code: "password_profile_state_unavailable",
+  });
+  assert.deepEqual(calls, ["GET", "read"]);
 });
