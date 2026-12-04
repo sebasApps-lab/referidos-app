@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-whatsapp-name-updated]
+verify_jwt = true
+entrypoint = "./functions/support-whatsapp-name-updated/index.ts"

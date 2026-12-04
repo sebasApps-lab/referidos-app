@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.versioning-ops-proxy]
+verify_jwt = false
+entrypoint = "./functions/versioning-ops-proxy/index.ts"

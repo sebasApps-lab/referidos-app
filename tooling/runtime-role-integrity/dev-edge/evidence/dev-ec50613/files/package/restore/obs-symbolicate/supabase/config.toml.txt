@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.obs-symbolicate]
+verify_jwt = true
+entrypoint = "./functions/obs-symbolicate/index.ts"

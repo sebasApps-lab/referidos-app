@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-start-session]
+verify_jwt = false
+entrypoint = "./functions/support-start-session/index.ts"

@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "verifiedVia": "anonymous GitHub raw",
+  "lineEndingComparison": "LF normalized",
+  "sources": [
+    {
+      "path": "_shared/observability.ts",
+      "normalizedSha256": "8019e3d778b75c4ef4d1dc1e5ba7b9b5e655e3e204a624be68bfbf46359e8f19",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "_shared/session.ts",
+      "normalizedSha256": "67ca8dc08c2be77baf7a83b41ee906da779f2132f916008bcf55f0c1195d1689",
+      "publicCommit": "48910b552e044a9cc36fdb875779e2f763977041"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "12e34c722ccb2d1f7590744bbbc720da651003219b925e88fe4414039a11bb27",
+      "publicCommit": "32e06939f0ddf86dd3c340c32d3434876605cc2a"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "51574e96fc5f2aead2b63c1a2032293244ea6aa3822f3de01c116d29c2f65722",
+      "publicCommit": "7ecea970a63a87f8411ae16863f30960c4959437"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "5c09384b369552795e07a45123b522cad85c0aecfb829f73db015f06a0177a3b",
+      "publicCommit": "4d8a9c850acbfa0a693fe7f6bc45c088e2e45789"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "99a7702d94a2b08c853f7143348f83db435aec3c4348b5cb294691f9a816f754",
+      "publicCommit": "9be7845447f1210c3d53e459947c021b26ceb36a"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "cc260bfd5cfb8086ecb32b30c0afd3b2449ef5e54007bbf26f9dff15981e6649",
+      "publicCommit": "e94affabd0b8a30f9cde8f47caf2a04df9cd3b0a"
+    },
+    {
+      "path": "_shared/support.ts",
+      "normalizedSha256": "ebc19b43a190db3dcb3309b8b01076644fde3e26be13b5cfddc031acf546dac4",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "_shared/supportAppIdentity.ts",
+      "normalizedSha256": "a85167132e98436660fe14a04d1d8ddef1eee0668fe18e7b201178a7cce17e8f",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "_shared/supportAutoAssign.ts",
+      "normalizedSha256": "6a342bf262ff6d0be2386904a6d3ad2efc02ee37050a8520614f61fb41f712f4",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "_shared/supportMacroCatalog.ts",
+      "normalizedSha256": "6d3e6b3149e2fb688529ce61558e4b2d1553f214ccf2d5628b400df7a79595eb",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "admin-prelaunch-metrics/index.ts",
+      "normalizedSha256": "976fdb5c2b4205c50f411d2b2dfbc090d3ecfb63855177f600debe18b8cba090",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "admin-revoke-qr/index.ts",
+      "normalizedSha256": "9271e812fe1d367b6efcb3a5fefd7112094fdb519437d0703e319a48436c9779",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "admin-update-negocio/index.ts",
+      "normalizedSha256": "6dd6356466adf4a4450cafa067e92f14483dfa6872e5600841e7b55139110aaf",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "admin-update-promo/index.ts",
+      "normalizedSha256": "6ae00e0872233ba12343a22e665ba61be995de43d6f4bf3107143928aab63c54",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "admin-update-reporte/index.ts",
+      "normalizedSha256": "ed29545f4f44755f557106055b9c6f75d234030f492dc9c97a3c578bc0a2dcb5",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "create-registration-code/index.ts",
+      "normalizedSha256": "04af16897578c5bf27cf9934f4df23af97efbb8620286b72d34d94205bf7eb00",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "delete-account/index.ts",
+      "normalizedSha256": "db5686e0006d38da257ba53f6229b5b5574934df9f0205811a3dfc8a353340de",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "list-registration-codes/index.ts",
+      "normalizedSha256": "892c807242a584810be0d3ee2acb666e77e6266785b58e575c689df8a7fb0f44",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "obs-symbolicate/index.ts",
+      "normalizedSha256": "59ab4309decf02294fc120fc80614ff287c327d3f5d3e5b85390788d601f8026",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "ops-support-apps-sync-dispatch/index.ts",
+      "normalizedSha256": "a7757a7ca7e49f2ed8598e0d2713f692df1cbd4300007c8652f4c1e6a1ef3cd5",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "ops-support-macros-sync-dispatch/index.ts",
+      "normalizedSha256": "00337eaf85b79da7bff987993fdf72395bee2abfe167c26fc8cb3ea01e739a79",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "ops-telemetry-admin-proxy/index.ts",
+      "normalizedSha256": "35211b2213a455539d88d73ac92ed0e9a39291367f6f69836fa5c4c0cc5a6829",
+      "publicCommit": "ef7126650535a7bc2d8e92c86d75cbb2296b04fd"
+    },
+    {
+      "path": "ops-telemetry-sync-dispatch/index.ts",
+      "normalizedSha256": "f11b028381bb2c8df95d6f9148790f42133a6af04f7ad16b7744843c956d5a89",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "revoke-registration-code/index.ts",
+      "normalizedSha256": "26d54c9bfed14f9ac93476b7f10a75394e6008d4b450255b513b4bc5788996be",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "session-list/index.ts",
+      "normalizedSha256": "bea4999fe1fac4b473d8efa276493c37758b2ead85a88a4466ed6927973e712d",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "session-register/index.ts",
+      "normalizedSha256": "e2bc08a10804ee67cc44f7af9fe8c48e60af7cb8ca4d1806eaaa3887025a03ea",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "session-revoke-all/index.ts",
+      "normalizedSha256": "ce8e596930a29aa003e9869588a6a31e3ce9e1e833be83b8752be0bacb6f7f26",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "session-revoke/index.ts",
+      "normalizedSha256": "a7449b55bfc5d4fc1bc4d9b7beae8dfbb5873c503300765c97367dcefda6c759",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "set-password/index.ts",
+      "normalizedSha256": "5a98b5bd72a25b26dd6b44c4dcb31e99fff34013b04ab75730469294b4d1f553",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-add-note/index.ts",
+      "normalizedSha256": "76ffa91bf1e69430c9b464df7b8af97f4c1361f91f2d694147c843e6c778975a",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-admin-create-user/index.ts",
+      "normalizedSha256": "d92ba5f93de66b75a07f6449c36461c7c625b1b7511caa47361e9fb4e5569050",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-admin-deny-session/index.ts",
+      "normalizedSha256": "e1b5aa7261d5c2441275ef06565b748ee65324b29e5f4563b4b7fc8221786a56",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-admin-end-session/index.ts",
+      "normalizedSha256": "31b84df7416164f6d29a838e006ccaa0ba5479c929f372d725be080ff2d87b60",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-admin-ping/index.ts",
+      "normalizedSha256": "52f977d5fa9f748f109ced099519c8ad2f187c3aad3d4877fe379bcaada0f868",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-admin-start-session/index.ts",
+      "normalizedSha256": "467b680c283fdb13fccc3feefb062bdd1c161d53076c284091eb9ecba1ebf02d",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-agent-ping/index.ts",
+      "normalizedSha256": "4c8ff771bd1a31d91a655a7f57f125a2a3494583ec268319f9fe0db0fd7791f6",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-anon-categories/index.ts",
+      "normalizedSha256": "a457db9834a8aadae762519a737e4ed3c90eb2b73351b0260eac45f4871537df",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-assign-thread/index.ts",
+      "normalizedSha256": "0aba5cf5173895447d599e8c5cd5a4f521999d1e379c86c1ea8af7826becb5c2",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-close-thread/index.ts",
+      "normalizedSha256": "32da1b8249962df474c0c91514cbcd460606f513811219e09b56732ba596cd53",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-create-irregular-thread/index.ts",
+      "normalizedSha256": "61b2cf9cec5c99e39b1a6e08b200b078e5b884be7405c52879bbae145b405f01",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-create-thread/index.ts",
+      "normalizedSha256": "753659476a17628f5da0fd074ae84323b35a0cb637a2c63aaf8af02e7a14db16",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-end-session/index.ts",
+      "normalizedSha256": "bd8f80b42aa6071e1fd147ef9bf77866e4ca1bb9fe439142cc71ef6345ebedd5",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-link-anon-to-user/index.ts",
+      "normalizedSha256": "81de0368e92669dd7203758a1abebe705820f51ab65bb4dff8774711cc5f547d",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-opening-message-sent/index.ts",
+      "normalizedSha256": "18fb0dfdb468896e5b3cb700cef153ade5aa2979e41cb3be5d889ebbfb666305",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-ops-proxy/index.ts",
+      "normalizedSha256": "09392a3ca0f72fed8262e9cffa5e5475b7a297e1e256110cb839e3de6d4bbcf4",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-set-auto-assign-mode/index.ts",
+      "normalizedSha256": "6f23b2e0e29b0aa1183709f7bf03dd0bfd0d296d3252156dc5cd1a3bc05380cc",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-start-session/index.ts",
+      "normalizedSha256": "45ff743bf65cbfc6273c65c6cf7dc2ae9bcb3b349c2f91d39b003fe0be190814",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-thread-workflow-action/index.ts",
+      "normalizedSha256": "56dee43ec3c333b482e85c734182921a9753600149c44ad3cf03e9c5ac925537",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-update-status/index.ts",
+      "normalizedSha256": "8dc2149631de5559a0a36f2553a9d434e82a6d0f72a8ac968c7bd2d789c5a0f8",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "support-whatsapp-name-updated/index.ts",
+      "normalizedSha256": "4f66e17ba7c249fd36cdf47aed0cc7b568c24187704910b48cdcb1866b55ade8",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "validate-registration/index.ts",
+      "normalizedSha256": "26e174d3fab0864533d6db1357cd2699d8da0fa9e49ee39241e3c9f0c08c2200",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "versioning-deploy-execute/index.ts",
+      "normalizedSha256": "a1158354280887d8badde85b006a1a6671542e0a609ee1ee961d1a42984681da",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "versioning-dev-release-create/index.ts",
+      "normalizedSha256": "198e05d8274b892fe0db92916caabb4ace207011afde9aaaa4efc344948723f9",
+      "publicCommit": "ec50613ef54c2845ad554cb63b9b50bd137e93fa"
+    },
+    {
+      "path": "versioning-ops-proxy/index.ts",
+      "normalizedSha256": "222b6941cf10ecaaf699dbaac4e125a24cefa9b865dafd586e217cfdfc321726",
+      "publicCommit": "189ff88c5ddbf33212df0c7aa706422aa57c2247"
+    }
+  ]
+}

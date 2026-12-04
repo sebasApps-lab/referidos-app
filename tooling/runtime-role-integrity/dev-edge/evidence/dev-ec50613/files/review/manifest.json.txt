@@ -1,0 +1,754 @@
+{
+  "schema": 1,
+  "snapshotSha256": "077e664385ce466e329cc3d1d1647511f6d1dea4f5907d8cdbe8547d8a05149a",
+  "sqlSha256": "ec2e83db8e5757df3325a4063e26a6c8d3fd90fd015782b5833cd0efbe3737f7",
+  "functions": {
+    "admin-prelaunch-metrics": {
+      "version": 53,
+      "verifyJwt": false,
+      "hostedBundleSha256": "6f057fc467d84c2955ad98abcba65e60a48bcb66327bd74ab1e54ab0bec8b490",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "809bd37e2f771d4b093f6d174214e039dc2363a72eec6758eaa0b1eebeb4f31f",
+        "supabase/functions/_shared/support.ts": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f",
+        "supabase/functions/admin-prelaunch-metrics/index.ts": "ce4d25a4204f2e83c89dcb7b0b63be6546f23cecbf25704d9b76f3f650e6321f"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/admin-prelaunch-metrics/index.ts": "3341731c789a5c22bcd34fd98b13279864344938b9bd8f384fa5f13400647240"
+      },
+      "removed": []
+    },
+    "admin-revoke-qr": {
+      "version": 56,
+      "verifyJwt": true,
+      "hostedBundleSha256": "d1a90e807dd5c411fb16c648bd929d778d9267eeb66572d31487652513f50858",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "b1768a75591dc9d315edcf0c5c4334085b9008119a3063e3f1021234ede82014",
+        "supabase/functions/_shared/support.ts": "51574e96fc5f2aead2b63c1a2032293244ea6aa3822f3de01c116d29c2f65722",
+        "supabase/functions/admin-revoke-qr/index.ts": "9271e812fe1d367b6efcb3a5fefd7112094fdb519437d0703e319a48436c9779"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/admin-revoke-qr/index.ts": "e21c9293b19353b8e64998ca351109dd0bcc3201f4d762b0d7314ee17d8b6a8b"
+      },
+      "removed": []
+    },
+    "admin-update-negocio": {
+      "version": 56,
+      "verifyJwt": true,
+      "hostedBundleSha256": "4f3ad5794fea785fdfa79f3c3a08f61ade56b97bcee4259cd278bc494ea7e06f",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "a3f7844b77c75f0ead3c83279a941500a6715946fe2c6c711fb1881e22ae6549",
+        "supabase/functions/_shared/support.ts": "51574e96fc5f2aead2b63c1a2032293244ea6aa3822f3de01c116d29c2f65722",
+        "supabase/functions/admin-update-negocio/index.ts": "6dd6356466adf4a4450cafa067e92f14483dfa6872e5600841e7b55139110aaf"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/admin-update-negocio/index.ts": "f374234fa0ba1f5440616e34f256258724dc399e63ebfbc1aa0cb470945681a9"
+      },
+      "removed": []
+    },
+    "admin-update-promo": {
+      "version": 56,
+      "verifyJwt": true,
+      "hostedBundleSha256": "d57bd0776bbed4e432afeb3850ccfd52065f3c5c5b2afdec344dcd63ecb6e755",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "b0c512853948c66adc6f5713a941f4c169b21e3a0976c66390e38f4022ee109c",
+        "supabase/functions/_shared/support.ts": "51574e96fc5f2aead2b63c1a2032293244ea6aa3822f3de01c116d29c2f65722",
+        "supabase/functions/admin-update-promo/index.ts": "6ae00e0872233ba12343a22e665ba61be995de43d6f4bf3107143928aab63c54"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/admin-update-promo/index.ts": "7a2316166e0d3b3d217a7de5ce66a7ea62f6d4f4bedb8e453bb847c18818e5a8"
+      },
+      "removed": []
+    },
+    "admin-update-reporte": {
+      "version": 56,
+      "verifyJwt": true,
+      "hostedBundleSha256": "9c21fa03fa06e22f3ddc95dc9d1df73fcc32e450b35e87751c3fa34e3ec59fa5",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "70f07bd5f750cbcc9ddcef7f223aef53bf82482eaa654658bca69838eafa5529",
+        "supabase/functions/_shared/support.ts": "51574e96fc5f2aead2b63c1a2032293244ea6aa3822f3de01c116d29c2f65722",
+        "supabase/functions/admin-update-reporte/index.ts": "ed29545f4f44755f557106055b9c6f75d234030f492dc9c97a3c578bc0a2dcb5"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/admin-update-reporte/index.ts": "2056eb9a7fe6e7f83f640710eb65fe94fb676e63a914e6b7961daf9dd43a169b"
+      },
+      "removed": []
+    },
+    "create-registration-code": {
+      "version": 64,
+      "verifyJwt": true,
+      "hostedBundleSha256": "ae7df7ea9008a1517c928886fe17ffa8226ff4ec46d637d81d4be5a1ae171165",
+      "reason": "staff-authorization:registration",
+      "restore": {
+        "supabase/config.toml": "bdc687371abe4378c34a30f51b4ae1859e76349795b6e83539389a3fbe97f2cf",
+        "supabase/functions/create-registration-code/index.ts": "04af16897578c5bf27cf9934f4df23af97efbb8620286b72d34d94205bf7eb00"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/create-registration-code/index.ts": "cb9818f8753c629347d4534f9d35e2f1a7a53c19ac31cf48103aa2c0c8556418"
+      },
+      "removed": []
+    },
+    "delete-account": {
+      "version": 69,
+      "verifyJwt": true,
+      "hostedBundleSha256": "1a31ae5f35a502ed9917077c641282879eb2d6e731ea68c997e438ceada9adc1",
+      "reason": "profile-writer-identity",
+      "restore": {
+        "supabase/config.toml": "f27fa72d38aa066b5179579ff3565c62083e42150bc06f069b198143cccf21c6",
+        "supabase/functions/delete-account/index.ts": "b94430cda28183a310e06763d36110817ca37c837f00f86f0b560658a3cbc593"
+      },
+      "changed": {
+        "supabase/functions/delete-account/index.ts": "eac5c811064f9ae6a31532c7798eb52d60d180197064454d93574927b34f5583"
+      },
+      "removed": []
+    },
+    "list-registration-codes": {
+      "version": 64,
+      "verifyJwt": true,
+      "hostedBundleSha256": "4d0d8510a0ba518067eb0d0deaeb111c395c967e18c19ff0e061efa877c689a2",
+      "reason": "staff-authorization:registration",
+      "restore": {
+        "supabase/config.toml": "897cf4e70c9744c7f9e6e7c0c320f64eee2380f17fe4dba84aee2cba43fa443c",
+        "supabase/functions/list-registration-codes/index.ts": "892c807242a584810be0d3ee2acb666e77e6266785b58e575c689df8a7fb0f44"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/list-registration-codes/index.ts": "e94ff43cf3817c233fb01f1288274a30a2db7158c36b33b227d46b8a8b173885"
+      },
+      "removed": []
+    },
+    "obs-symbolicate": {
+      "version": 61,
+      "verifyJwt": true,
+      "hostedBundleSha256": "165604ded390caf83aa924eeb3d99a49a3925755f58b2179a9df23b03dc2526d",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "b6d15d0a467b586d0b840e48d948476a317d85510cea4883fad1c0cf2cb9a30f",
+        "supabase/functions/_shared/observability.ts": "f4329e4c62a5bb7ca4b5b90498dc21af1b4c38362dc45daf106cf5c77db183e0",
+        "supabase/functions/_shared/support.ts": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992",
+        "supabase/functions/obs-symbolicate/index.ts": "26af98e9419eeec73684e019e1fd2e7a0edd88f05d05f6fa647bf3224aba1444"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/obs-symbolicate/index.ts": "45dd9d7f6d137d58d1c38c22a9265fe5c0afa57b57aff046e7efdc2ef042bfab"
+      },
+      "removed": []
+    },
+    "ops-support-apps-sync-dispatch": {
+      "version": 6,
+      "verifyJwt": false,
+      "hostedBundleSha256": "00aac11e2b99b8a9db58530413642264dabbe8c427763dc0fe83f677bcf3feb6",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "6d5ab65a6d6071bff50b18bea49ea88c40b2ff2c7a404757b42ef8032f982ffc",
+        "supabase/functions/_shared/support.ts": "db568221c7eb731a15c5a347a552bc884c55b6a72920a8c82a63a513d0a95707",
+        "supabase/functions/ops-support-apps-sync-dispatch/index.ts": "a7757a7ca7e49f2ed8598e0d2713f692df1cbd4300007c8652f4c1e6a1ef3cd5"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/ops-support-apps-sync-dispatch/index.ts": "a173cad9c8dd34f516394eca100cbbe0b57473dbee5f4cfa1dfb4d39e6053c67"
+      },
+      "removed": []
+    },
+    "ops-support-macros-sync-dispatch": {
+      "version": 30,
+      "verifyJwt": false,
+      "hostedBundleSha256": "e9d6462097605a5e0c43978f56c28be3108451b07c1bfea720cb07c10103f9bb",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "c39861ccfa24bd3c6c4812c70b243cbcce7de741f3e9b80a36ad6773ac074642",
+        "supabase/functions/_shared/support.ts": "73de85b5817ee191dc79e4a883751875a02212db9eac579698bef6db47f7cb1e",
+        "supabase/functions/ops-support-macros-sync-dispatch/index.ts": "7d6f76d202c871ca5cfb47bd3f8663b44cde21fd84cf67e41d99f29a6d4bb322"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/ops-support-macros-sync-dispatch/index.ts": "198520464a56d4eef6072c57764f939ab0053dfd039a1016d5ae54ab15bbb300"
+      },
+      "removed": []
+    },
+    "ops-telemetry-admin-proxy": {
+      "version": 5,
+      "verifyJwt": true,
+      "hostedBundleSha256": "5b5c36c89cacb2ef9fd28898e2c196ff46505d93f89d48cea7a24e7e72313185",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "f34a2c35ef31fc0bcf17cd1625e9038dc86c82f7a9bc994fa04642dc12d21d1d",
+        "supabase/functions/_shared/support.ts": "ebc19b43a190db3dcb3309b8b01076644fde3e26be13b5cfddc031acf546dac4",
+        "supabase/functions/ops-telemetry-admin-proxy/index.ts": "35211b2213a455539d88d73ac92ed0e9a39291367f6f69836fa5c4c0cc5a6829"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/ops-telemetry-admin-proxy/index.ts": "ab3287e953e77e6e49e9027548395750981c4b964d1508707824d6308793e955"
+      },
+      "removed": []
+    },
+    "ops-telemetry-sync-dispatch": {
+      "version": 39,
+      "verifyJwt": false,
+      "hostedBundleSha256": "e891065c6119177738a2887a66afd066b719325afa03d67d172a70eb0d546ad5",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "1e0a81c67542589cc09a31d6914cbbd3713490a58c40adfbd811b06b58399321",
+        "supabase/functions/_shared/support.ts": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992",
+        "supabase/functions/ops-telemetry-sync-dispatch/index.ts": "21ceae3125e333bd7c03c58190910bb92631211f5d8accd7615344a16449eb1f"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/ops-telemetry-sync-dispatch/index.ts": "e1e9424d51a8f776d5787ae1782b77e84508224af3e873eb75ddbaf7d29528da"
+      },
+      "removed": []
+    },
+    "revoke-registration-code": {
+      "version": 64,
+      "verifyJwt": true,
+      "hostedBundleSha256": "ef808effe0e9983a3240c59446acbc9f4b87006afd3671752084f822c2509f57",
+      "reason": "staff-authorization:registration",
+      "restore": {
+        "supabase/config.toml": "6fdef81be6b67d6a5f8e13af386aae3474d3608fed01ce4e82995061bacaa144",
+        "supabase/functions/revoke-registration-code/index.ts": "26d54c9bfed14f9ac93476b7f10a75394e6008d4b450255b513b4bc5788996be"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/revoke-registration-code/index.ts": "440a5d87fd2369f4693a7b084a928f1c99dca78e876f979393858e0f84d43272"
+      },
+      "removed": []
+    },
+    "session-list": {
+      "version": 58,
+      "verifyJwt": true,
+      "hostedBundleSha256": "4ca2c290caea42ee1147c96c55b0abdfd0177827f69f8d2722ff7481a80f8ee4",
+      "reason": "canonical-device-identity",
+      "restore": {
+        "supabase/config.toml": "60b448a1e3351840eac64b609db54e476fad6d06076ba3522f6b9efbbef29c1c",
+        "supabase/functions/_shared/session.ts": "67ca8dc08c2be77baf7a83b41ee906da779f2132f916008bcf55f0c1195d1689",
+        "supabase/functions/session-list/index.ts": "bea4999fe1fac4b473d8efa276493c37758b2ead85a88a4466ed6927973e712d"
+      },
+      "changed": {
+        "supabase/functions/_shared/session.ts": "7c38d5026a2a62b91d016274eed2c5d0a1b8e8206b25c3baa51906e3b2328504"
+      },
+      "removed": []
+    },
+    "session-register": {
+      "version": 61,
+      "verifyJwt": true,
+      "hostedBundleSha256": "8b38b1de93335b5b2cf52a71026ee2936a768c4b71df3f19185cc120b600d51f",
+      "reason": "canonical-device-identity",
+      "restore": {
+        "supabase/config.toml": "f17a01e4dff9ddbe880bc818df2fceb91a9231669114e992fbe9329d8bceb5cf",
+        "supabase/functions/_shared/session.ts": "67ca8dc08c2be77baf7a83b41ee906da779f2132f916008bcf55f0c1195d1689",
+        "supabase/functions/session-register/index.ts": "e2bc08a10804ee67cc44f7af9fe8c48e60af7cb8ca4d1806eaaa3887025a03ea"
+      },
+      "changed": {
+        "supabase/functions/_shared/session.ts": "7c38d5026a2a62b91d016274eed2c5d0a1b8e8206b25c3baa51906e3b2328504"
+      },
+      "removed": []
+    },
+    "session-revoke": {
+      "version": 58,
+      "verifyJwt": true,
+      "hostedBundleSha256": "732a3245af4442681e4ab7481891df066281f1da3cf5d0070ad3a48e59a84dc1",
+      "reason": "canonical-device-identity",
+      "restore": {
+        "supabase/config.toml": "c0defca03df52f9ba5d905891e6e5970a13b2f171af9371492d77a192aad7b82",
+        "supabase/functions/_shared/session.ts": "67ca8dc08c2be77baf7a83b41ee906da779f2132f916008bcf55f0c1195d1689",
+        "supabase/functions/session-revoke/index.ts": "a7449b55bfc5d4fc1bc4d9b7beae8dfbb5873c503300765c97367dcefda6c759"
+      },
+      "changed": {
+        "supabase/functions/_shared/session.ts": "7c38d5026a2a62b91d016274eed2c5d0a1b8e8206b25c3baa51906e3b2328504"
+      },
+      "removed": []
+    },
+    "session-revoke-all": {
+      "version": 58,
+      "verifyJwt": true,
+      "hostedBundleSha256": "2588843feecfead4e4080ba30eb85a4c8eaa21755b1a3fdb95fdb8ac2c2e9280",
+      "reason": "canonical-device-identity",
+      "restore": {
+        "supabase/config.toml": "71de5d37bc7eaed156f04695eb3d5a67a782e2e314e3ef9e26bc47c31595a6ad",
+        "supabase/functions/_shared/session.ts": "67ca8dc08c2be77baf7a83b41ee906da779f2132f916008bcf55f0c1195d1689",
+        "supabase/functions/session-revoke-all/index.ts": "ce8e596930a29aa003e9869588a6a31e3ce9e1e833be83b8752be0bacb6f7f26"
+      },
+      "changed": {
+        "supabase/functions/_shared/session.ts": "7c38d5026a2a62b91d016274eed2c5d0a1b8e8206b25c3baa51906e3b2328504"
+      },
+      "removed": []
+    },
+    "set-password": {
+      "version": 59,
+      "verifyJwt": true,
+      "hostedBundleSha256": "f19ea5ab6e30c6504f0f6dd1239578705d38ab78a58028c2b4aa26f6a02e0385",
+      "reason": "password-rotation",
+      "restore": {
+        "supabase/config.toml": "147249275d43b0e48d563cae4a6cf587ea78e7437fe6ddd169bf8cacd59358c1",
+        "supabase/functions/set-password/index.ts": "5a98b5bd72a25b26dd6b44c4dcb31e99fff34013b04ab75730469294b4d1f553"
+      },
+      "changed": {
+        "supabase/functions/set-password/handler.ts": "663d263b845f527fd8348f0694003680580eaeb9720bec44d2903cf28185af9d",
+        "supabase/functions/set-password/index.ts": "95c954cc2f2613f7c383640f871361f224f9b5eb71a1bfd95b6bc7fc86760458"
+      },
+      "removed": []
+    },
+    "support-add-note": {
+      "version": 57,
+      "verifyJwt": true,
+      "hostedBundleSha256": "288e54ac36032e43294538faf09425f3c61ee3a4394620628a77dece802ab9cd",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "1b8ce024a081f284c1c1734ffec5cfb7fff960c3c5d5b9533cad737539e90b50",
+        "supabase/functions/_shared/support.ts": "5c09384b369552795e07a45123b522cad85c0aecfb829f73db015f06a0177a3b",
+        "supabase/functions/support-add-note/index.ts": "76ffa91bf1e69430c9b464df7b8af97f4c1361f91f2d694147c843e6c778975a"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-add-note/index.ts": "1563ce03db0ce13702b1b6029511c563d1081866a4dfb6911a3cff6125da1681"
+      },
+      "removed": []
+    },
+    "support-admin-create-user": {
+      "version": 60,
+      "verifyJwt": true,
+      "hostedBundleSha256": "4aafa3a3d14ef30bfa95e691eea2fd53f6e60c6cb2eed733d48eb85af213bac2",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "07f463730542de8fd8238bcf6fd44f7a99d17813a31456c79af2e98d097a84fa",
+        "supabase/functions/_shared/support.ts": "5c09384b369552795e07a45123b522cad85c0aecfb829f73db015f06a0177a3b",
+        "supabase/functions/support-admin-create-user/index.ts": "d92ba5f93de66b75a07f6449c36461c7c625b1b7511caa47361e9fb4e5569050"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-admin-create-user/index.ts": "f61bbb3107737123ff5f6fd56b592934449e9e9663638350f87b3cabae6dcb94"
+      },
+      "removed": []
+    },
+    "support-admin-deny-session": {
+      "version": 57,
+      "verifyJwt": true,
+      "hostedBundleSha256": "54a5053d627556e7e34f24445f1244d8e836a1a41634827e37b2f656c7ce07a2",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "6f4f00ef55d698323c74f71de486af48e101312039e74cee8d1e2e4ffc270293",
+        "supabase/functions/_shared/support.ts": "5c09384b369552795e07a45123b522cad85c0aecfb829f73db015f06a0177a3b",
+        "supabase/functions/support-admin-deny-session/index.ts": "e1b5aa7261d5c2441275ef06565b748ee65324b29e5f4563b4b7fc8221786a56"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-admin-deny-session/index.ts": "4ca024b9a4cd33461d8fb0910068bae84d7a2ba813928dc467158e290d5d8146"
+      },
+      "removed": []
+    },
+    "support-admin-end-session": {
+      "version": 67,
+      "verifyJwt": false,
+      "hostedBundleSha256": "409faf681e5bdee4d593e2b4251c5001e0a99ae2801b4016e32307a9ccb20194",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "c99b7fc836cb4d1af2471e83dfb6f7e0a242a489a6a165250ddd32276b79da2c",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-admin-end-session/index.ts": "31ec436666c1e92635fd90ab7b03481c8e4bbf955442bb3f6d02976a7e42c3d2"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-admin-end-session/index.ts": "aeacb54712b267cc8f809553626e80149f09173f20baf108bbd62228c21fff6e"
+      },
+      "removed": []
+    },
+    "support-admin-ping": {
+      "version": 62,
+      "verifyJwt": false,
+      "hostedBundleSha256": "d7f692f933a287b5ef1fc2ca67595119ac513fdd5ebee09269914b7b332aff12",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "8825fc1aecb7574d7a20c6f3720aeb00112cdac3c46318eb7c6696e7de848828",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-admin-ping/index.ts": "2f93f6fbe7f3232d1d0b3e6d4ca5f058e9b8b1047dfd0ec973a2782d09f0c3c5"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-admin-ping/index.ts": "6c174f8bb41a8a0fe813028e12067de9cd546f1eacbdce3a6305b63834e59ae4"
+      },
+      "removed": []
+    },
+    "support-admin-start-session": {
+      "version": 64,
+      "verifyJwt": false,
+      "hostedBundleSha256": "49f0a772b17417af771d480f3605200be6b68ba9ea1f519aae4311f6b7deef6d",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "791b105200f3494831daf1432a123e24248b98a2dc0929fb3109b41ca4b42419",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-admin-start-session/index.ts": "1e9e95a4d2ef2a58c1e69d9f14855db73e544f10ff1a64d4c39d09bd4b0a899c"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-admin-start-session/index.ts": "cfa5d9e3a764be1c89885dfdf296b2053d805cb2c3d9ebaa639b8ad1c90065f4"
+      },
+      "removed": []
+    },
+    "support-agent-ping": {
+      "version": 62,
+      "verifyJwt": false,
+      "hostedBundleSha256": "f27de8effb5571049f138bc9b9603663029ba0cce9ebb4947734201655fd6c9b",
+      "reason": "staff-authorization:soporte",
+      "restore": {
+        "supabase/config.toml": "86a8e7ff3cf5535be756c3faba18b1c9b299e6f6ab14b2d364dfd9a21817e582",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-agent-ping/index.ts": "188ae495b4f0e457f43c93af6e397ff659224959a9ca2b600ec0067b1eb39ee4"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-agent-ping/index.ts": "50289e3c070699806271a9dc778053265690e8b7fb4d6759f2d18967431164fe"
+      },
+      "removed": []
+    },
+    "support-anon-categories": {
+      "version": 18,
+      "verifyJwt": false,
+      "hostedBundleSha256": "0ef7a8aa77eb66094de82abb332af750c779fbf5e9f1b060916fc3eb3660697d",
+      "reason": "read-only-public-catalog",
+      "restore": {
+        "supabase/config.toml": "87f4608f264409d7eca021e453d65f4fb18db5bbaa6380b295086b9b93acb89e",
+        "supabase/functions/_shared/support.ts": "db568221c7eb731a15c5a347a552bc884c55b6a72920a8c82a63a513d0a95707",
+        "supabase/functions/_shared/supportAppIdentity.ts": "a85167132e98436660fe14a04d1d8ddef1eee0668fe18e7b201178a7cce17e8f",
+        "supabase/functions/_shared/supportMacroCatalog.ts": "6d3e6b3149e2fb688529ce61558e4b2d1553f214ccf2d5628b400df7a79595eb",
+        "supabase/functions/support-anon-categories/index.ts": "a457db9834a8aadae762519a737e4ed3c90eb2b73351b0260eac45f4871537df"
+      },
+      "changed": {
+        "supabase/functions/support-anon-categories/index.ts": "9d22aa0496c5e83036f987189931c06a69f201953da864af324cc4f721fb9f47"
+      },
+      "removed": [
+        "supabase/functions/_shared/supportAppIdentity.ts"
+      ]
+    },
+    "support-assign-thread": {
+      "version": 63,
+      "verifyJwt": false,
+      "hostedBundleSha256": "931b59bd7484cddfe1b0d28c7bdcc8970c9f6c931bc0634661e574f143291356",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "fad379cc239c2414ff4ffec691a1649c79f4fae84cc985b4bc2d3d7225333773",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-assign-thread/index.ts": "78c02c6802047f0218390d87b6c50ce868b928aef948145d2a81700d8bda2280"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-assign-thread/index.ts": "9c06126a5cac9e64f69d6dcca417c9193e4fd4f6fe9bbbb84827dbab3b1318bd"
+      },
+      "removed": []
+    },
+    "support-close-thread": {
+      "version": 62,
+      "verifyJwt": false,
+      "hostedBundleSha256": "0ad428fb4ec777c1ac9d362cb24354d7275212924f251b5522cd384375e58ac2",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "4304bf6adb2d1539204f8efdc519b56ab25f971821a0ee886f2a5ea876acb1c1",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-close-thread/index.ts": "ca873d48495fe1e17776c53084457aa708abc09dd01dbd19ed5e2e33adce7039"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-close-thread/index.ts": "4a87c28775a13fe4a3631d5a4771b1bf9c116b31d3a01e8f4fea14839d4359eb"
+      },
+      "removed": []
+    },
+    "support-create-irregular-thread": {
+      "version": 65,
+      "verifyJwt": false,
+      "hostedBundleSha256": "261e259d4222234e877f83a4bc6be224716a2f6f69aaefb3f329c30ef7a3c74e",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "0ae3fafcbec12993433c73d4409ffdfc0de884d10046518a347b630f7e2a4eb4",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAppIdentity.ts": "45e1abdfb5d46bf42d0ed7a71b2600c006bb03eb59e3011189cee2af5683d47e",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-create-irregular-thread/index.ts": "081ea4cc5684cb4a6f5f1ee5b3be683e6cb1730eab870a6d6fe0b495790e4bb8"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-create-irregular-thread/index.ts": "f63082bb71ab0fd7072d8a2675d7189a4ed53fa889a70fb7bb51138caa810407"
+      },
+      "removed": []
+    },
+    "support-create-thread": {
+      "version": 66,
+      "verifyJwt": false,
+      "hostedBundleSha256": "cfdbf8a3017d4db75a6b53a2b75e05b0be6687637a2dcc2d8c3641160be63e74",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "db68c4e1ef2357852efa18791133befc972b26e44599ddca5350adb5c7f64d50",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAppIdentity.ts": "45e1abdfb5d46bf42d0ed7a71b2600c006bb03eb59e3011189cee2af5683d47e",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-create-thread/index.ts": "0362ed0597e8e8154882407a360e4e404d85170fdc861f3092df89d188101788"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-create-thread/index.ts": "1a9104e5e94b512203456bd368859867ca06001ba923591452d1ff0adce917f2"
+      },
+      "removed": []
+    },
+    "support-end-session": {
+      "version": 64,
+      "verifyJwt": false,
+      "hostedBundleSha256": "44c2f27cc50e9bf1a1dd3a1d8883eaa5b52a20b1b3f1675af7866868e6425e71",
+      "reason": "staff-authorization:soporte",
+      "restore": {
+        "supabase/config.toml": "8dcb6b802445d4d5c8b1913b25cffeaf2eb1d1a3be087c2c68bf7ad0b140787e",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-end-session/index.ts": "57e7667af83cc47a97beaf0ec5b5e47ed39a75a08181d04adde416dd32b22aa2"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-end-session/index.ts": "dc1f6e3d041f276f2e2a3b104d934cd2fa56eff17b0102ae816f483a66db2c57"
+      },
+      "removed": []
+    },
+    "support-link-anon-to-user": {
+      "version": 53,
+      "verifyJwt": true,
+      "hostedBundleSha256": "2a3a8a60cf99ec142b0ba3b7ed03aab7bde73bab27c2e2d487070f27f80f053f",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "aa4ad65998542599f55119f9b704274cd232ab9f8755b5e165bc4759c213898d",
+        "supabase/functions/_shared/support.ts": "5c09384b369552795e07a45123b522cad85c0aecfb829f73db015f06a0177a3b",
+        "supabase/functions/support-link-anon-to-user/index.ts": "81de0368e92669dd7203758a1abebe705820f51ab65bb4dff8774711cc5f547d"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-link-anon-to-user/index.ts": "cb513ba9be621f682b3f366d5a03383834a478a4a33fc5e7a261a22de9820526"
+      },
+      "removed": []
+    },
+    "support-opening-message-sent": {
+      "version": 5,
+      "verifyJwt": true,
+      "hostedBundleSha256": "2dc0a33a1e46bf21bfc27a9a7b3883902ea423d8da819c34b90cc6a9799f8ea5",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "8bf9b1b25ed9340548390b4a73c2412172b96a4a9a4aa652e103ed9a6b8121e5",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-opening-message-sent/index.ts": "9edbcc6ee1161e32a687704421138deb5de324ccebc0afb37a131bbdd1c11ada"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-opening-message-sent/index.ts": "95f54de3e5653345101ecdba905f726faf67ae9fb431a85515759c9f6ab59fde"
+      },
+      "removed": []
+    },
+    "support-ops-proxy": {
+      "version": 21,
+      "verifyJwt": false,
+      "hostedBundleSha256": "268203ca411d6fe94a789de83c3d180be01aa331b21e8a332c58bca7dbc414cd",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "e0544ee6b90f6d1188a81c68177edfc6650b84600da19696770f2139bc480d1b",
+        "supabase/functions/_shared/support.ts": "db568221c7eb731a15c5a347a552bc884c55b6a72920a8c82a63a513d0a95707",
+        "supabase/functions/support-ops-proxy/index.ts": "c57d3099ca5d57259b2cdb7b7e26a7a699aed23acd14b45fcd8dbac054a1008c"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-ops-proxy/index.ts": "3098e6d6625e05352dd2f2ceefadc400b1998279c525b2b5ec9a321eae6f93c5"
+      },
+      "removed": []
+    },
+    "support-set-auto-assign-mode": {
+      "version": 5,
+      "verifyJwt": true,
+      "hostedBundleSha256": "334506306cad0fda4b90c074eedc57193b28273af22d10fe4cca7c1e0198029d",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "585f0f62e0e5d12cbbcff05cbdc591e712c95a1fe642bbe01f65b0cce646decd",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/support-set-auto-assign-mode/index.ts": "807f128b67db09b5cff47bbd06b14848501847b8f5428f9917ba4e538ae7388c"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-set-auto-assign-mode/index.ts": "6148441a0100ad04c787fb32495b1ac911d052f59cc7d7c2bb3fa9885d074743"
+      },
+      "removed": []
+    },
+    "support-start-session": {
+      "version": 66,
+      "verifyJwt": false,
+      "hostedBundleSha256": "250f323e209d64064b1d0cd1b91594bbefd9de7848400ecddd4316ef2756de1e",
+      "reason": "staff-authorization:soporte",
+      "restore": {
+        "supabase/config.toml": "cd47ebf54936630c60996dec79bef4fe1ad35afa2370b3dc5c84dcabc7ff74b6",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-start-session/index.ts": "09cb930efa8da48d4ac27bfdf6fa24d33754a403b16610653b8e2d3d1fe9708f"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-start-session/index.ts": "956d044c4677e86699ef495198dfdd16b9e7b6717dfad0cd0ff70431c07e7762"
+      },
+      "removed": []
+    },
+    "support-thread-workflow-action": {
+      "version": 3,
+      "verifyJwt": false,
+      "hostedBundleSha256": "28c7a2807254c3ac5306218200b304a1c136f67227afc608933e68ccc3e77271",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "72ec377a621e5fcebe96db6d6f7fe5225f62d01cbb4f619b95e2e6f47700fa2a",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/support-thread-workflow-action/index.ts": "56dee43ec3c333b482e85c734182921a9753600149c44ad3cf03e9c5ac925537"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-thread-workflow-action/index.ts": "a003fef8c27c055dda2808807cd0eef98b6dbed6978d71deffb6a2211903c9e4"
+      },
+      "removed": []
+    },
+    "support-update-status": {
+      "version": 62,
+      "verifyJwt": false,
+      "hostedBundleSha256": "9504c8c47fe863bc68481c34ef7d1d617c4d3f992594f515f32c0faf3839b9bd",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "c79342328f8afc0cca3fdf22d74fbd3396c66484bab8f9b4525cf088d107bb6a",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-update-status/index.ts": "ad76e85a5418df80cd9f8dff7e89fd70c434161fe243bc9402d9330cc8ea7616"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-update-status/index.ts": "d2b4b8a774c735d9b6a82f94e27644204b7477f7ba5b812049b0df1b0cc262ec"
+      },
+      "removed": []
+    },
+    "support-whatsapp-name-updated": {
+      "version": 5,
+      "verifyJwt": true,
+      "hostedBundleSha256": "4758cdb20bd96ea7b66401b8b9c4fa1cdb2f2f8ba39724fdbbcf79edae1a7edc",
+      "reason": "staff-authorization:both",
+      "restore": {
+        "supabase/config.toml": "b05b81aa251e387bb066be263834d6472596ba215ed77139f012c15e4d128f59",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/support-whatsapp-name-updated/index.ts": "4f66e17ba7c249fd36cdf47aed0cc7b568c24187704910b48cdcb1866b55ade8"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/support-whatsapp-name-updated/index.ts": "feb606f89e23efa25302fba3cc0953d3fea34b1dd72c8148df27c66f2cdf0b22"
+      },
+      "removed": []
+    },
+    "validate-registration": {
+      "version": 67,
+      "verifyJwt": true,
+      "hostedBundleSha256": "0c26b8305558b88a6229badc224a2169482a8bc34b012887f6bcd58eb7c7cafc",
+      "reason": "profile-writer-identity",
+      "restore": {
+        "supabase/config.toml": "22ff2b6db51d0946f7b3ccc2a769b8e3504504fd26073e78a390d02eb506708e",
+        "supabase/functions/validate-registration/index.ts": "57f07e28913c2bd21da077c97754899fa3f7c2233ab59d39fea057b66b61bca0"
+      },
+      "changed": {
+        "supabase/functions/validate-registration/index.ts": "c24de449b4f441d25c3c9569dc051ca1962cbeb14372f591abd42174623ced56"
+      },
+      "removed": []
+    },
+    "versioning-deploy-execute": {
+      "version": 57,
+      "verifyJwt": true,
+      "hostedBundleSha256": "a6953653e96666626a4a8fa1bc8f5723264d015f5fbd3ada1683a5fe5c4ccad9",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "a98d697612de098eff108cb6519fa730cc677ec80e3a5cde31ea01e893abba7e",
+        "supabase/functions/_shared/support.ts": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f",
+        "supabase/functions/versioning-deploy-execute/index.ts": "7008ae14b144a556cae89fb05b83a4d99e71e17e62c56d91dd1be8202b9503be"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/versioning-deploy-execute/index.ts": "0d7acd410045427d53c731418970231967bb5a7e0d881d39d4d99f205cd0c831"
+      },
+      "removed": []
+    },
+    "versioning-dev-release-create": {
+      "version": 50,
+      "verifyJwt": true,
+      "hostedBundleSha256": "b2a0ae6c401d399597d417bd1552bedd34d5302c88481ffff2334edc47b61b4c",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "f6c84a339208bb498a187cab6094fcb686f66f239c8bb4dacd3a74fe20d63fb9",
+        "supabase/functions/_shared/support.ts": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f",
+        "supabase/functions/versioning-dev-release-create/index.ts": "0b4fccae93bead65f121284b366ce3ea94d40a5a3f9d60182bacc36833e529a8"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/versioning-dev-release-create/index.ts": "7491f5a745ac4b6235a099364cf6d22184a5b77fe3671235747cbc9ab6931193"
+      },
+      "removed": []
+    },
+    "versioning-ops-proxy": {
+      "version": 67,
+      "verifyJwt": false,
+      "hostedBundleSha256": "389f6539a501f7f6b2d358a96bfe7ef8047f989cfd44b6d95116f9ee0a7b1386",
+      "reason": "staff-authorization:admin",
+      "restore": {
+        "supabase/config.toml": "b5bbacabf8956a07b417edfc26357c287428afad917b1484ce3d81f75a1fdd06",
+        "supabase/functions/_shared/support.ts": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f",
+        "supabase/functions/versioning-ops-proxy/index.ts": "454d921ab189399ef568327cf7e640a0c02301348c176a9680fc1255c154aa39"
+      },
+      "changed": {
+        "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
+        "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
+        "supabase/functions/versioning-ops-proxy/index.ts": "0090ad4f75a8ddf2d260093e64ad6b65bae1f4a48b4a3adafdeff2be1eea75ae"
+      },
+      "removed": []
+    }
+  }
+}

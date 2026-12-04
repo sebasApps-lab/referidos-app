@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.revoke-registration-code]
+verify_jwt = true
+entrypoint = "./functions/revoke-registration-code/index.ts"

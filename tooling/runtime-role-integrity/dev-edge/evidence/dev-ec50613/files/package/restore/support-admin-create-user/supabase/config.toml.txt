@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-admin-create-user]
+verify_jwt = true
+entrypoint = "./functions/support-admin-create-user/index.ts"

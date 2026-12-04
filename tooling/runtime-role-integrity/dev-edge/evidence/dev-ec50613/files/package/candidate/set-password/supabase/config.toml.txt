@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.set-password]
+verify_jwt = true
+entrypoint = "./functions/set-password/index.ts"

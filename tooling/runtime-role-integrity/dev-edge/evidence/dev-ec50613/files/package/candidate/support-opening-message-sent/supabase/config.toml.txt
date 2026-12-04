@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-opening-message-sent]
+verify_jwt = true
+entrypoint = "./functions/support-opening-message-sent/index.ts"

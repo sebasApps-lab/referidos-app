@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.admin-revoke-qr]
+verify_jwt = true
+entrypoint = "./functions/admin-revoke-qr/index.ts"

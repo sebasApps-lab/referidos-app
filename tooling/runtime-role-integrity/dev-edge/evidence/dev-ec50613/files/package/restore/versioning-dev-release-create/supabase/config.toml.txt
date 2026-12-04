@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.versioning-dev-release-create]
+verify_jwt = true
+entrypoint = "./functions/versioning-dev-release-create/index.ts"

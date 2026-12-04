@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.admin-update-reporte]
+verify_jwt = true
+entrypoint = "./functions/admin-update-reporte/index.ts"

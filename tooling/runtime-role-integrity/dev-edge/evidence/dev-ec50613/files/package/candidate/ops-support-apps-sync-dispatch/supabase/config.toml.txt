@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.ops-support-apps-sync-dispatch]
+verify_jwt = false
+entrypoint = "./functions/ops-support-apps-sync-dispatch/index.ts"

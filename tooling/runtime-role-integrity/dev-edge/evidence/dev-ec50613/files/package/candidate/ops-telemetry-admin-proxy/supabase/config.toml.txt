@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.ops-telemetry-admin-proxy]
+verify_jwt = true
+entrypoint = "./functions/ops-telemetry-admin-proxy/index.ts"

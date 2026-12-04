@@ -1,0 +1,6 @@
+{
+  "baseline": 180,
+  "candidate": 180,
+  "unresolved": false,
+  "newIssues": []
+}

@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-set-auto-assign-mode]
+verify_jwt = true
+entrypoint = "./functions/support-set-auto-assign-mode/index.ts"

@@ -16,7 +16,7 @@ Cada paquete conserva su copia específica de `_shared/support.ts` o `_shared/se
 
 ## Generación y verificación
 
-En la publicación quedan el código de los cambios y el manifiesto de huellas. Las fuentes recuperadas, configuraciones generadas y copias completas se guardan en un directorio privado de `.android-local/`. La captura usa `snapshot.json` y un directorio por función, con `<slug>/index.ts` y sus módulos `_shared/` tal como se recuperaron. El generador comprueba la captura y las dependencias locales, construye un workdir Supabase por función y comprueba todas las huellas antes de escribir.
+El [respaldo de revisión](evidence/dev-ec50613/) contiene las fuentes recuperadas, las configuraciones, los paquetes completos y el verificador. La captura extraída usa `snapshot.json` y un directorio por función, con `<slug>/index.ts` y sus módulos `_shared/` tal como se recuperaron. El generador comprueba la captura y las dependencias locales, construye un workdir Supabase por función y comprueba todas las huellas antes de escribir.
 
 ```powershell
 node tooling/runtime-role-integrity/dev-edge/prepare.mjs $captura $paqueteNuevo

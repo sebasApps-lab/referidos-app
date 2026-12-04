@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-link-anon-to-user]
+verify_jwt = true
+entrypoint = "./functions/support-link-anon-to-user/index.ts"

@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-close-thread]
+verify_jwt = false
+entrypoint = "./functions/support-close-thread/index.ts"

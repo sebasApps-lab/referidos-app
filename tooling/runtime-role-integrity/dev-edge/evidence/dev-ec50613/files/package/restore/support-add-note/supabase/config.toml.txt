@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-add-note]
+verify_jwt = true
+entrypoint = "./functions/support-add-note/index.ts"

@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.session-revoke]
+verify_jwt = true
+entrypoint = "./functions/session-revoke/index.ts"
