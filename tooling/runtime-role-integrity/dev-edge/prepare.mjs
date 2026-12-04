@@ -6,11 +6,13 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { applyWriterOverlay } from "../runtime-writers/overlay.mjs";
 import { replaceGate } from "../staff-gate/render-overlay.mjs";
+import { ANONYMOUS_TICKET, applyTicketAppOverlay, TICKET_APP_ROUTES } from "./ticket-app-overlay.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const MIGRATION = "migration/20261202000001_runtime_usuario_authority.sql";
 const SESSION_ROUTES = ["session-list", "session-register", "session-revoke", "session-revoke-all"];
 const PROFILE_WRITERS = ["delete-account", "validate-registration"];
+const TICKET_CAPTURE = new URL("./evidence/ticket-app-cache/capture/", import.meta.url);
 const DEV_PROXY_GATES = {
   "ops-telemetry-admin-proxy": {
     start: 147,
@@ -80,13 +82,17 @@ entrypoint = "./functions/${slug}/index.ts"
 export async function describeDevPackage(snapshotPath) {
   const snapshotFile = await readFile(join(snapshotPath, "snapshot.json"));
   const snapshot = JSON.parse(snapshotFile);
+  const ticketSnapshotFile = await readFile(new URL("snapshot.json.txt", TICKET_CAPTURE));
+  const ticketSnapshot = JSON.parse(ticketSnapshotFile);
   const plan = JSON.parse(await readFile(new URL("staff-gate/overlay-plan.json", ROOT), "utf8"));
   const staff = new Map(plan.map((entry) => [entry.slug, entry]));
-  const slugs = [
+  const baselineSlugs = [
     ...staff.keys(), ...PROFILE_WRITERS, ...SESSION_ROUTES, "set-password", "support-anon-categories",
   ].sort();
-  if (snapshot.schema !== 1) throw new Error("Formato de la captura no admitido");
-  assert.deepEqual(Object.keys(snapshot.functions).sort(), slugs, "Inventario de DEV distinto");
+  if (snapshot.schema !== 1 || ticketSnapshot.schema !== 1) throw new Error("Formato de la captura no admitido");
+  assert.deepEqual(Object.keys(snapshot.functions).sort(), baselineSlugs, "Inventario de DEV distinto");
+  assert.deepEqual(Object.keys(ticketSnapshot.functions), [ANONYMOUS_TICKET], "Captura de tickets distinta");
+  const slugs = [...baselineSlugs, ANONYMOUS_TICKET].sort();
 
   const sharedGate = await Promise.all(["staff-runtime.ts", "staff-gate.ts"].map(async (name) =>
     ["_shared/" + name, await readTracked(new URL("staff-gate/" + name, ROOT))]
@@ -95,12 +101,19 @@ export async function describeDevPackage(snapshotPath) {
     ["set-password/" + name, await readTracked(new URL("server/set-password/" + name, ROOT))]
   ));
   const categories = await readTracked(new URL("./support-anon-categories.ts", import.meta.url));
+  const ticketAppChannel = await readTracked(new URL("./support-app-channel.ts", import.meta.url));
   const migration = await readTracked(new URL(MIGRATION, ROOT));
-  const manifest = { schema: 1, snapshotSha256: sha256(snapshotFile), sqlSha256: sha256(migration), functions: {} };
+  const manifest = {
+    schema: 1,
+    snapshotSha256: sha256(snapshotFile),
+    ticketSnapshotSha256: sha256(ticketSnapshotFile),
+    sqlSha256: sha256(migration),
+    functions: {},
+  };
   const files = new Map([["sql/" + posix.basename(MIGRATION), migration]]);
 
   for (const slug of slugs) {
-    const active = snapshot.functions[slug];
+    const active = (slug === ANONYMOUS_TICKET ? ticketSnapshot : snapshot).functions[slug];
     assert.ok(Number.isSafeInteger(active.version) && active.version > 0, slug);
     assert.equal(typeof active.verifyJwt, "boolean", slug);
     assert.match(active.hostedBundleSha256, /^[0-9a-f]{64}$/);
@@ -111,7 +124,13 @@ export async function describeDevPackage(snapshotPath) {
           !rest.every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))) {
         throw new Error("Ruta inesperada en la captura para " + slug);
       }
-      const bytes = await readFile(join(snapshotPath, slug, name));
+      // Reusar dependencias del respaldo histórico sólo si coinciden por ruta y huella.
+      const sourceSlug = slug === ANONYMOUS_TICKET
+        ? baselineSlugs.find((base) => snapshot.functions[base].files[name] === active.files[name])
+        : slug;
+      const bytes = await readFile(sourceSlug
+        ? join(snapshotPath, sourceSlug, name)
+        : new URL(name + ".txt", TICKET_CAPTURE));
       assert.equal(sha256(bytes), active.files[name], `Cambió la copia de ${slug}/${name}`);
       originals.set(name, bytes);
     }
@@ -135,10 +154,18 @@ export async function describeDevPackage(snapshotPath) {
     } else if (slug === "set-password") {
       for (const [path, data] of password) candidate.set(path, data);
       reason = "password-rotation";
-    } else {
+    } else if (slug === "support-anon-categories") {
       candidate.set(entrypoint, categories);
       assert.ok(candidate.delete("_shared/supportAppIdentity.ts"), "Falta el resolutor original");
       reason = "read-only-public-catalog";
+    }
+
+    if (TICKET_APP_ROUTES.has(slug)) {
+      const dependency = "_shared/supportAppIdentity.ts";
+      assert.ok(originals.has(dependency), "Falta el resolutor original para " + slug);
+      candidate.set(dependency, ticketAppChannel);
+      candidate.set(entrypoint, Buffer.from(applyTicketAppOverlay(slug, requireSource(candidate, entrypoint))));
+      reason = reason ? reason + "+read-only-app-catalog" : "public-ticket-read-only-app-catalog";
     }
 
     if (slug === "ops-telemetry-admin-proxy" && /diagnose_ops_service_role/.test(requireSource(candidate, entrypoint))) {

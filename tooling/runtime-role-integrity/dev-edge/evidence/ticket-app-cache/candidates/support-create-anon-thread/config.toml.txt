@@ -1,0 +1,5 @@
+project_id = "referidos-dev-role-integrity"
+
+[functions.support-create-anon-thread]
+verify_jwt = true
+entrypoint = "./functions/support-create-anon-thread/index.ts"

@@ -18,7 +18,7 @@ select testkit.assert_true(not exists (
 select testkit.assert_true(not exists (
   select 1 from unnest(array[
     'support_macros_trigger_cold_dispatch()', 'ops_sync_trigger_cold_dispatch()',
-    'support_resolve_cached_app_channel(text)'
+    'support_resolve_cached_app_channel(text)', 'support_resolve_cached_app_channel(text,text)'
   ]) as rpc(signature)
   where has_function_privilege('anon','public.' || signature,'EXECUTE')
      or has_function_privilege('authenticated','public.' || signature,'EXECUTE')
@@ -39,6 +39,17 @@ select testkit.assert_true(
   'expired and other-tenant aliases fall back to the public default');
 select testkit.assert_true(exists (select 1 from public.support_apps where app_key='expired_app'),
   'cache resolution does not delete an expired row');
+select testkit.assert_true(
+  public.support_resolve_cached_app_channel('partner','referidos_app')='public_partner'
+  and public.support_resolve_cached_app_channel('old-app','referidos_app')='referidos_app'
+  and public.support_resolve_cached_app_channel('cross-tenant','prelaunch_web')='prelaunch_web',
+  'ticket lookups retain aliases and select the caller-specific fallback on an empty result');
+select testkit.assert_true(
+  (select app_key='referidos_app' and app_code='referidos-pwa' and is_active and purge_after is null
+     from public.support_resolve_app_identity('old-app','referidos_app')),
+  'legacy registry callers keep the response contract and never resolve an expired row');
+select testkit.assert_true(exists (select 1 from public.support_apps where app_key='expired_app'),
+  'both registry routes leave the physical row intact when invoked by Edge service');
 select testkit.assert_true(
   public.support_macros_trigger_cold_dispatch()=1 and public.ops_sync_trigger_cold_dispatch()=1,
   'the simulated schedulers still execute as machine roles');
@@ -99,4 +110,12 @@ select testkit.assert_true(exists (
   where id=:'fixture_request' and status='executed' and deployment_status='success'
 ), 'machine and callback preserve the existing versioning flow on a synthetic request');
 
+rollback;
+
+begin read only;
+set role service_role;
+select testkit.assert_true(
+  public.support_resolve_cached_app_channel('unknown','android_app')='android_app',
+  'ticket registry resolution works inside a read-only transaction');
+reset role;
 rollback;

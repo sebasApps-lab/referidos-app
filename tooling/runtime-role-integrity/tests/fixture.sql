@@ -134,6 +134,8 @@ CREATE TABLE public.support_apps (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   app_key text NOT NULL DEFAULT 'referidos_app',
   app_code text NOT NULL DEFAULT 'referidos-pwa',
+  display_name text NOT NULL DEFAULT 'Fixture app',
+  origin_source_default text NOT NULL DEFAULT 'user',
   aliases text[] NOT NULL DEFAULT '{}',
   updated_at timestamptz NOT NULL DEFAULT now(),
   is_active boolean NOT NULL,

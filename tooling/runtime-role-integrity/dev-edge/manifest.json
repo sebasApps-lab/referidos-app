@@ -1,7 +1,8 @@
 {
   "schema": 1,
   "snapshotSha256": "077e664385ce466e329cc3d1d1647511f6d1dea4f5907d8cdbe8547d8a05149a",
-  "sqlSha256": "ec2e83db8e5757df3325a4063e26a6c8d3fd90fd015782b5833cd0efbe3737f7",
+  "ticketSnapshotSha256": "77bfa0f553177b2058f69ae7baf119f4d731da94d671b673a5eb62bb6ceeb0e3",
+  "sqlSha256": "22ad5ad3239d16cfd9ad8badd418062e8732bb2e0ed87e97e72c65e8f35242d9",
   "functions": {
     "admin-prelaunch-metrics": {
       "version": 53,
@@ -489,11 +490,30 @@
       },
       "removed": []
     },
+    "support-create-anon-thread": {
+      "version": 67,
+      "verifyJwt": true,
+      "hostedBundleSha256": "72ed5a23f0377e8802334422f10d13a5eaef88192aeb3b733b526a03ba09b9b9",
+      "reason": "public-ticket-read-only-app-catalog",
+      "restore": {
+        "supabase/config.toml": "fd6d57dd208f9cc03f4752594401e15f562e94f53925b2296a171e1c9a942a0b",
+        "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "supabase/functions/_shared/supportAppIdentity.ts": "45e1abdfb5d46bf42d0ed7a71b2600c006bb03eb59e3011189cee2af5683d47e",
+        "supabase/functions/_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "supabase/functions/_shared/supportMacroCatalog.ts": "ccbab76b85deabf7f2cf4d1178dd2a3cb335ca6a7013944c0c4576880040519a",
+        "supabase/functions/support-create-anon-thread/index.ts": "09db165c95181714e0362a6ac3cd0fa91e0ba2d42f9ffc09deabc8c595689661"
+      },
+      "changed": {
+        "supabase/functions/_shared/supportAppIdentity.ts": "9c10707e98a02fbd18c48d7bb10a526a0dfd53c5cb699270279963f15f70c65e",
+        "supabase/functions/support-create-anon-thread/index.ts": "6f8c2b234920481309b83d192470ac0113451349185a05e065e2038631f4ff77"
+      },
+      "removed": []
+    },
     "support-create-irregular-thread": {
       "version": 65,
       "verifyJwt": false,
       "hostedBundleSha256": "261e259d4222234e877f83a4bc6be224716a2f6f69aaefb3f329c30ef7a3c74e",
-      "reason": "staff-authorization:both",
+      "reason": "staff-authorization:both+read-only-app-catalog",
       "restore": {
         "supabase/config.toml": "0ae3fafcbec12993433c73d4409ffdfc0de884d10046518a347b630f7e2a4eb4",
         "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
@@ -504,7 +524,8 @@
       "changed": {
         "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
         "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
-        "supabase/functions/support-create-irregular-thread/index.ts": "f63082bb71ab0fd7072d8a2675d7189a4ed53fa889a70fb7bb51138caa810407"
+        "supabase/functions/_shared/supportAppIdentity.ts": "9c10707e98a02fbd18c48d7bb10a526a0dfd53c5cb699270279963f15f70c65e",
+        "supabase/functions/support-create-irregular-thread/index.ts": "8b38449e471bc17755fa0b14ec6d86574521dadf026700416a7d13aff367c55e"
       },
       "removed": []
     },
@@ -512,7 +533,7 @@
       "version": 66,
       "verifyJwt": false,
       "hostedBundleSha256": "cfdbf8a3017d4db75a6b53a2b75e05b0be6687637a2dcc2d8c3641160be63e74",
-      "reason": "staff-authorization:both",
+      "reason": "staff-authorization:both+read-only-app-catalog",
       "restore": {
         "supabase/config.toml": "db68c4e1ef2357852efa18791133befc972b26e44599ddca5350adb5c7f64d50",
         "supabase/functions/_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
@@ -523,7 +544,8 @@
       "changed": {
         "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
         "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
-        "supabase/functions/support-create-thread/index.ts": "1a9104e5e94b512203456bd368859867ca06001ba923591452d1ff0adce917f2"
+        "supabase/functions/_shared/supportAppIdentity.ts": "9c10707e98a02fbd18c48d7bb10a526a0dfd53c5cb699270279963f15f70c65e",
+        "supabase/functions/support-create-thread/index.ts": "902c3ad1f69df00c028fd09930817e6047f46e95ebd91bcff02d0962252273b3"
       },
       "removed": []
     },

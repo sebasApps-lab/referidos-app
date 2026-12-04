@@ -380,6 +380,80 @@ $$;
 revoke execute on function public.support_resolve_cached_app_channel(text) from public, anon, authenticated;
 grant execute on function public.support_resolve_cached_app_channel(text) to service_role;
 
+-- Conservar el contrato del registro también para sus consumidores anteriores.
+-- Filtrar caducados es parte de la lectura. La eliminación pertenece al
+-- proceso autorizado de sincronización y a la rutina explícita de retención.
+create or replace function public.support_resolve_app_identity(
+  p_value text,
+  p_fallback text default 'referidos_app'
+)
+returns table(
+  app_key text,
+  app_code text,
+  display_name text,
+  origin_source_default text,
+  is_active boolean,
+  purge_after timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant_id uuid := coalesce(public.current_usuario_tenant_id(), public.resolve_default_tenant_id());
+  v_fallback text := public.support_normalize_app_key(p_fallback, 'referidos_app');
+  v_value text := public.support_normalize_app_key(p_value, v_fallback);
+  v_row public.support_apps%rowtype;
+begin
+  if v_tenant_id is null then
+    raise exception 'support_resolve_app_identity: tenant_id unresolved';
+  end if;
+
+  select s.* into v_row
+  from public.support_apps s
+  where s.tenant_id = v_tenant_id
+    and (s.is_active or s.purge_after is null or s.purge_after > now())
+    and (s.app_key = v_fallback or s.app_key = v_value
+         or lower(s.app_code) = v_value or v_value = any(s.aliases))
+  order by case when s.app_key = v_value or lower(s.app_code) = v_value
+                     or v_value = any(s.aliases) then 0 else 1 end,
+           s.is_active desc, s.updated_at desc, s.app_key
+  limit 1;
+
+  if v_row.app_key is not null then
+    return query select v_row.app_key, v_row.app_code, v_row.display_name,
+      case when lower(btrim(v_row.origin_source_default)) = 'admin_support'
+           then 'admin_support' else 'user' end,
+      v_row.is_active, v_row.purge_after;
+    return;
+  end if;
+
+  return query select v_fallback,
+    case v_fallback when 'referidos_app' then 'referidos-pwa'
+         when 'prelaunch_web' then 'prelaunch' when 'android_app' then 'android-app'
+         else v_fallback end,
+    case v_fallback when 'referidos_app' then 'PWA'
+         when 'prelaunch_web' then 'waitlist' when 'android_app' then 'Android'
+         else initcap(replace(v_fallback, '_', ' ')) end,
+    'user'::text, true, null::timestamptz;
+end;
+$$;
+
+-- El contrato de dos argumentos se instala en esta misma transacción. Así
+-- los handlers nuevos pueden degradar a alias locales si aún falta el SQL.
+create or replace function public.support_resolve_cached_app_channel(p_value text, p_fallback text)
+returns text
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select a.app_key from public.support_resolve_app_identity(p_value, p_fallback) a;
+$$;
+revoke execute on function public.support_resolve_cached_app_channel(text,text) from public, anon, authenticated;
+grant execute on function public.support_resolve_cached_app_channel(text,text) to service_role;
+
 create or replace function public.support_apps_prune_expired(p_tenant_id uuid default null)
 returns integer
 language plpgsql
@@ -434,9 +508,11 @@ begin
        or pg_catalog.has_function_privilege(role_name, 'public.prune_user_session_devices(uuid)', 'EXECUTE')
        or pg_catalog.has_function_privilege(role_name, 'public.runtime_confirm_password_rotation(uuid,uuid)', 'EXECUTE')
        or pg_catalog.has_function_privilege(role_name, 'public.support_resolve_cached_app_channel(text)', 'EXECUTE')
+       or pg_catalog.has_function_privilege(role_name, 'public.support_resolve_cached_app_channel(text,text)', 'EXECUTE')
        or pg_catalog.has_function_privilege(role_name, 'public.support_apps_prune_expired(uuid)', 'EXECUTE')
   ) or not pg_catalog.has_table_privilege('authenticated', 'public.user_session_devices', 'SELECT')
     or not pg_catalog.has_function_privilege('service_role', 'public.prune_user_session_devices(uuid)', 'EXECUTE')
+    or not pg_catalog.has_function_privilege('service_role', 'public.support_resolve_cached_app_channel(text,text)', 'EXECUTE')
     or not pg_catalog.has_function_privilege('service_role', 'public.runtime_confirm_password_rotation(uuid,uuid)', 'EXECUTE') then
     raise exception 'runtime_role_integrity_unexpected_effective_acl';
   end if;

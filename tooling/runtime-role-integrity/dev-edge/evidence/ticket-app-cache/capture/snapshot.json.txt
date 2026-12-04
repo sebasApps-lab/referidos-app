@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "functions": {
+    "support-create-anon-thread": {
+      "version": 67,
+      "verifyJwt": true,
+      "hostedBundleSha256": "72ed5a23f0377e8802334422f10d13a5eaef88192aeb3b733b526a03ba09b9b9",
+      "files": {
+        "_shared/support.ts": "b215ffd28d7f9478f63b8ecaf7ab31013c1a5878b2de725a9a14c1b879aca585",
+        "_shared/supportAppIdentity.ts": "45e1abdfb5d46bf42d0ed7a71b2600c006bb03eb59e3011189cee2af5683d47e",
+        "_shared/supportAutoAssign.ts": "fd9ef6060d66c62c78ae3ad308bf2a211daafc39d2105342a2c7c2096cfc6ccc",
+        "_shared/supportMacroCatalog.ts": "ccbab76b85deabf7f2cf4d1178dd2a3cb335ca6a7013944c0c4576880040519a",
+        "support-create-anon-thread/index.ts": "09db165c95181714e0362a6ac3cd0fa91e0ba2d42f9ffc09deabc8c595689661"
+      }
+    }
+  }
+}

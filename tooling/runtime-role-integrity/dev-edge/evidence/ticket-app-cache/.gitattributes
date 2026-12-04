@@ -1,0 +1,3 @@
+/capture/** -text
+/candidates/** -text
+/public-sources.json -text

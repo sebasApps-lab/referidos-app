@@ -1,0 +1,12 @@
+{
+  "_shared/supportMacroCatalog.ts": {
+    "publicCommit": "32e06939f0ddf86dd3c340c32d3434876605cc2a",
+    "path": "apps/referidos-app/supabase/functions/_shared/supportMacroCatalog.ts",
+    "publicNormalizedSha256": "6d3e6b3149e2fb688529ce61558e4b2d1553f214ccf2d5628b400df7a79595eb"
+  },
+  "support-create-anon-thread/index.ts": {
+    "publicCommit": "32e06939f0ddf86dd3c340c32d3434876605cc2a",
+    "path": "apps/referidos-app/supabase/functions/support-create-anon-thread/index.ts",
+    "publicNormalizedSha256": "ae3f3395b7d553683a41c9501e28cc6b5da7c6829cbd277f2fb1d2da37d3d167"
+  }
+}
