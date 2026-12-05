@@ -2,6 +2,8 @@
 
 **GO para preparar una intervención específica del outbox. NO-GO para activarla.** El [piloto de propagación](../dev-window/) comprobó que una petición V1 podía continuar 73,9 segundos tras observar V2 en la región muestreada. La intervención exige evidencia de cierre y drenaje para cada entrada del outbox.
 
+Para recuperar eventos nuevos antes de aplicar la integridad de roles se requiere la variante exclusiva de máquina. Su preflight, las consultas autorizables de OPS y el corte independiente se detallan en el [procedimiento para DEV](standalone-dev.md).
+
 ## Inventario del 4 de diciembre de 2026
 
 [Consulta de inventario](inventory.read-only.sql) sobre el proyecto DEV `btvrtxdizqsqrzdsgvsj`, a las 22:06:23 de Guayaquil. PostgreSQL respondió como `supabase_read_only_user` con `transaction_read_only=on` y RLS inactiva para ese lector sobre el outbox. Los agregados cubren toda la tabla en una sola consulta, sin paginación ni `LIMIT`. La consulta no devuelve filas individuales, claves de eventos, contenido ni errores crudos.
