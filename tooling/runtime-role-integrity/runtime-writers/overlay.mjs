@@ -169,6 +169,14 @@ export function applyWriterOverlay(name, sourceText) {
     }
     source = replaceOnce(source, sessionAuthProbe, canonicalSessionAuth);
     source = replaceOnce(source, "    user: resolvedUser,", "    user,");
+  } else if (name === "ops-telemetry-sync-dispatch") {
+    source = replaceOnce(
+      source,
+      '      next_retry_at: nextStatus === "failed" ? nextRetryIso(row.attempts) : null,',
+      `      ...(nextStatus === "failed"
+        ? { next_retry_at: nextRetryIso(row.attempts) }
+        : {}),`,
+    );
   } else {
     throw new Error(`Función no incluida en el overlay: ${name}`);
   }

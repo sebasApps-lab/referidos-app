@@ -140,7 +140,11 @@ export async function describeDevPackage(snapshotPath) {
     let reason;
     if (staff.has(slug)) {
       const gate = { ...staff.get(slug), ...DEV_PROXY_GATES[slug] };
-      candidate.set(entrypoint, Buffer.from(replaceGate(entrySource, gate)));
+      const guarded = replaceGate(entrySource, gate);
+      const updated = slug === "ops-telemetry-sync-dispatch"
+        ? applyWriterOverlay(slug, guarded)
+        : guarded;
+      candidate.set(entrypoint, Buffer.from(updated));
       for (const [path, data] of sharedGate) candidate.set(path, data);
       reason = "staff-authorization:" + gate.policy;
     } else if (SESSION_ROUTES.includes(slug)) {

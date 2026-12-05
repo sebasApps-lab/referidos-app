@@ -141,7 +141,9 @@ async function markRowsFailed(rows: OutboxRow[], reason: string) {
     const nextStatus = row.attempts >= 8 ? "dead" : "failed";
     const payload = {
       status: nextStatus,
-      next_retry_at: nextStatus === "failed" ? nextRetryIso(row.attempts) : null,
+      ...(nextStatus === "failed"
+        ? { next_retry_at: nextRetryIso(row.attempts) }
+        : {}),
       last_error: reason.slice(0, 1000),
       updated_at: new Date().toISOString(),
     };
