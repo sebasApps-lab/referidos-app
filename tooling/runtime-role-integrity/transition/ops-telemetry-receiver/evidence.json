@@ -1,0 +1,47 @@
+{
+  "project_ref": "ymhaveuksdzlfuecvkmx",
+  "captured_at": "2026-12-05 17:39:37.717002+00",
+  "reader": "supabase_read_only_user",
+  "transaction_read_only": "on",
+  "postgres_version": "17.6",
+  "private_catalog_sha256": "61485888eabe8bbd223c2c029e3455e7d2817fa96aaa4c9015fa02b15f2b7ba0",
+  "private_dlq_helper_capture_sha256": "7d408a6b80e88a24b1ca981f7f94411ee0e6b099f88ac4a4d9dd9e9a0e61615f",
+  "active_sql": {
+    "ops_telemetry_cold_expires_at(text,text,timestamp with time zone)": "b9cd44e7ac656e1f293cf76498533ee64aba9a0e2741195346e0724332ab9b56",
+    "ops_telemetry_hot_expires_at(text,text,timestamp with time zone)": "77a34850a597457bbc92f506c3cb00b429171fb97ba85b8f357d12a60ebb19a7",
+    "ops_telemetry_ingest_batch(text,text,text,text,text,jsonb)": "339015f350acce9654cb6834226e5b27a1ff45447b670e7aa3c5cf08a9acdf60",
+    "ops_telemetry_ingest_dlq_events_for_next_purge(text,integer,integer)": "21c0831b556b332a9ee6c0ba062477b9f722623e19bcdaec927740b92d28f6a7",
+    "ops_telemetry_ingest_dlq_group_key(text,text,text,text)": "071502b9ded270f08b54319de893a45e76b7a57a6dbee4b72d87983346fd01ef",
+    "ops_telemetry_ingest_dlq_groups_for_next_purge(integer)": "2ff00c812acdecd038c50122d31a4369acb33cf4049381b15864f105f90dd03e",
+    "ops_telemetry_ingest_dlq_summary_for_next_purge()": "60ed51f7323d6b2908c7ce7d19e7e0d36d81d7eae5d568ddb327e3f388b7afc0",
+    "ops_telemetry_key_expires_at(text,text,timestamp with time zone)": "8793b8f2afe438c2f684e31cad661e1fab478ca7a93fddb9e75b9ef9974891e0",
+    "ops_telemetry_next_purge_at(timestamp with time zone)": "d206f6a4f7fa251f70fb0a89ddfbba51b2adcb8491bc145b1c59175cf6e45c4f",
+    "ops_telemetry_policy_days(text,text)": "1828e11e4773eb50f0f6e27deb2624612c74395ac6c22e1c6dd88abffa234815",
+    "ops_telemetry_purge_expired()": "cfab713f68cf6c7e8f31674683c9989428a968dc080e3d0ab3fa33e48239622e",
+    "ops_telemetry_rollover_hot_to_cold(integer)": "4f5b10fb40abd5a2ca7dd1fa7e04669456b6a771fcb54117b8083e2d8c288a47",
+    "touch_updated_at()": "f5e4c4fbdb433e5e08c763615167420b4e89e56073bd620e4431eda71a725b3f",
+    "trg_ops_telemetry_events_cold_expiry()": "aa523c28dfa32bdcffa4338e841399c5e640c90a124b7e90b379bb45e92382ed",
+    "trg_ops_telemetry_events_hot_expiry()": "7a0876f59168fa51577396fdcc347f20544910a206918e364520c77f8d7d8b85",
+    "trg_ops_telemetry_ingest_dlq_expiry()": "182594d43c84ed12b0951e74dae13af23310740998db988a0c1c51e3c364584d",
+    "trg_ops_telemetry_ingested_keys_expiry()": "785faded732e4ff92b2e7305c06b8b620486403a15b86d481dec90fe736d33da"
+  },
+  "active_edge": {
+    "slug": "ops-telemetry-ingest",
+    "entry_sha256": "6a03945a8411f12b891f26a43cc63282e6880fc85d98b1a48b4fb9988a2ea693",
+    "dependency_sha256": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992",
+    "version": null,
+    "verify_jwt": null,
+    "hosted_bundle_sha256": null,
+    "dev_admission": "pending"
+  },
+  "migration_000046": {
+    "history": "pending",
+    "protections_effective_at_capture": false
+  },
+  "candidate": {
+    "sql_sha256": "5218ad2d0577061a0551975d4410fdfd03d0e0b24ffe4af1d09d202a0ea7b6d9",
+    "edge_entry_sha256": "b68097948936b9b2a31f5bb59e1469c16246d90e82d7e15e2de02b92b5f847c6",
+    "local_deno_bundle_sha256": "a143070390b123a648ee5b592ed94380e1777d54dd0a056d261df99e2ce5973b"
+  },
+  "test_image": "docker.io/library/postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929"
+}

@@ -1,0 +1,56 @@
+# Candidato local de ingestión de telemetría en OPS
+
+**GO para revisión local. NO-GO para aplicar en el receptor compartido.** Base `0bd45540ab54652a9b4f06cbba3e46c1d901485a`. El destino de una eventual intervención sería exclusivamente Referidos OPS `ymhaveuksdzlfuecvkmx`.
+
+## Evidencia de origen
+
+El 5 de diciembre de 2026 a las 12:39:37 de Guayaquil, la sesión de Referidos OPS respondió como `supabase_read_only_user` en PostgreSQL 17.6 con `transaction_read_only=on`. La referencia privada incluye las seis tablas de telemetría con columnas, defaults, restricciones, índices, triggers y políticas RLS, la configuración de retención, las funciones seleccionadas, sus ACL y sus huellas. La captura se obtuvo de catálogo, sin leer eventos o secretos. Se conservaron el original Edge del slug y su dependencia en un directorio local ignorado. [Consultas de captura](capture-catalog.read-only.sql) · [Dependencia de DLQ](capture-dlq-helper.read-only.sql) · [Huellas verificadas](evidence.json)
+
+La definición activa de `ops_telemetry_ingest_batch` reprodujo localmente `42702` con el esquema capturado y PostgreSQL 17.6. La inspección previa también acreditó un camino de error anterior a la asignación de `occurred_at`, columna `NOT NULL` de DLQ. La API sólo debe reconocer una aceptación o rechazo cuando el receptor dispone de evidencia de ese resultado.
+
+## Diferencias del candidato
+
+| Cambio | Comportamiento esperado |
+| --- | --- |
+| Referencias SQL y firma | Conserva parámetros, valores predeterminados, campos de resultado y propietario al reemplazar la función. Usa la restricción primaria explícita y referencias calificadas. La aplicación verifica previamente las huellas de ingestión, rollover y purga. |
+| Idempotencia | Conserva la clave global y las referencias hot/cold. Guarda una huella nullable para aceptaciones nuevas sobre proyecto, entorno, tenant, metadatos normalizados, fecha y payload JSONB. Reclama por orden estable de clave y verifica el registro bajo bloqueo antes de reconocer un duplicado. Una colisión de origen, tenant o contenido produce un rechazo por evento y preserva la identidad y expiración previas. |
+| Histórico del receptor | Una clave existente sin huella sólo acredita un duplicado cuando existe una única materialización hot/cold con coincidencia exacta. Si falta evidencia, el resultado es `unresolved`. Las claves históricas quedan con su valor nuevo en NULL, sin recalcular ni reescribir registros. |
+| DLQ | Declara las variables dentro de cada iteración. Los errores de datos o integridad se registran por evento con valores de respaldo y razones estables. Guarda metadatos, tamaños y nombres de claves de payload. Evita copiar valores de payload, texto interno de PostgreSQL o referencias de la fila anterior. Un fallo transaccional se propaga y deja el resultado pendiente de confirmación. |
+| Edge | La adaptación conserva el token, parámetros, ruta y acuses actuales para estados conocidos. `accepted_count` incluye duplicados verificados. Un resultado `unresolved` queda fuera de las listas de confirmados y rechazados, y aparece en `unresolved_count`. `processed_rows` cuenta los acuses con resultado conocido. El candidato de DEV admite acuses parciales y puede preservar esa fila como desconocida. |
+| RPC mutadoras | Revoca `EXECUTE` a `PUBLIC`, `anon` y `authenticated` sólo en ingestión, rollover y purga. Conserva `service_role` y propietario `postgres`. Los jobs 1 y 3 mantienen las mismas firmas. Se mantienen las definiciones y ACL de lectura del panel. |
+
+[Candidato SQL](receiver.sql) · [Fuente Edge para revisión](edge-candidate/index.ts) · [Reconstrucción desde la captura](prepare-edge.mjs) · [Contrato del despachador](../../../../apps/referidos-app/supabase/functions/ops-telemetry-sync-dispatch/delivery.ts)
+
+Un emisor anterior que ya reintentaba por falta de acuse puede volver a intentar un resultado sin evidencia. El receptor mantiene la protección de la clave durante su retención y conserva el resultado incierto. Las comprobaciones de un emisor nuevo requieren la identidad exacta y el estado de persistencia de ambas puntas. La configuración actual usa un secreto compartido. La detección de colisiones protege identidades ya registradas y no acredita por sí sola el origen criptográfico del primer envío.
+
+## Lecturas de DLQ y migración 000046
+
+El panel usa `ops-telemetry-admin-proxy`. La vista previa consume `ops_telemetry_ingest_dlq_summary_for_next_purge()` y `ops_telemetry_ingest_dlq_groups_for_next_purge(integer)`. El detalle consume `ops_telemetry_ingest_dlq_events_for_next_purge(text,integer,integer)`. El proxy del repositorio construye un cliente servidor de OPS. Un funcionamiento anterior con permisos cliente abiertos no acredita el rol efectivo de ese cliente en todos los entornos. [Servicio del panel](../../../../apps/referidos-app/src/admin/dashboard/services/opsTelemetryDlqService.js) · [Proxy y llamadas](../../../../apps/referidos-app/supabase/functions/ops-telemetry-admin-proxy/index.ts)
+
+La captura vigente muestra permisos cliente en las tres RPC y el agregado sin trigger sincronizador en DLQ. La migración versionada `20261128_000046` restaura el trigger de agregados y revoca permisos cliente sólo sobre la RPC de detalle. Esa combinación de protecciones no está efectiva en la captura. Verificar la entrada exacta del historial por versión y nombre requiere la autorización específica solicitada. El estado efectivo, por sí solo, no distingue entre una migración pendiente y una modificación posterior. El candidato de ingestión no incluye cambios a esas lecturas ni aplica `000046`. [Migración 000046](../../../../apps/referidos-ops/supabase/migrations/20261128_000046_ops_telemetry_dlq_aggregate_and_rpc_security.sql)
+
+## Validación local
+
+La prueba crea un contenedor nuevo con PostgreSQL **17.6** y la imagen oficial fijada por digest. Usa almacenamiento temporal, red desactivada y un socket dentro del contenedor. Reconstruye las tablas y definiciones de telemetría del catálogo privado. Los auxiliares de identidad de las políticas de lectura se simulan con usuarios sin privilegios. No se instala PostgREST ni se arranca pg_cron. Las llamadas de máquina y las firmas usadas por cron se prueban con los roles SQL reales y los cron se representan por su propietario registrado. [Imagen oficial](https://hub.docker.com/layers/library/postgres/17.6/) · [Runner](test-local.mjs)
+
+- SQL cubre el fallo de la base activa, eventos válidos e inválidos, lotes mixtos, reinicio de metadatos DLQ, duplicados, colisiones de origen y tenant, retención y permisos. Verifica que un error de persistencia revierte la inserción idempotente y que un error operacional queda sin acuse. Las tres RPC de lectura conservan sus huellas y sus permisos efectivos. [Pruebas SQL](receiver.test.sql)
+- Dos lotes simultáneos y una colisión de otro proyecto compiten por las mismas claves. Se acredita una materialización por clave, con orden de entrada inverso y sin reemplazar al propietario del evento.
+- El handler derivado consulta el PostgreSQL real mediante un transporte local de prueba. Pasan las muestras sintéticas de DEV, STAGING y PROD, la denegación antes de la llamada SQL y el lote con aceptación, rechazo y resultado no acreditado. El chequeo Deno y el empaquetado pasaron para el candidato.
+
+```powershell
+node tooling/runtime-role-integrity/transition/ops-telemetry-receiver/prepare-edge.mjs $fuentesOpsPrivadas $paqueteIgnoradoNuevo
+node tooling/runtime-role-integrity/transition/ops-telemetry-receiver/test-local.mjs $catalogoPrivado $fuentesOpsPrivadas
+```
+
+La captura y la fuente originales siguen en `.android-local/ops-telemetry-candidate-private/` y `.android-local/ops-outbox-readonly-0bd4554/`. Para regenerar el ensayo a partir de una captura autorizada, guardar la salida del catálogo como `active-ops-catalog.json` y la del helper como `active-dlq-helper.json`. El paquete generado no incluye un TOML de activación. La revisión del destino y del JWT alojado precede a preparar ese archivo.
+
+## Activación y recuperación con aprobación posterior
+
+1. **Cerrar preflight de OPS.** Obtener los metadatos activos del slug, incluidos versión, `verify_jwt` y huella del bundle. La CLI autenticada permitió descargar el código por slug, pero la ficha de metadatos sigue pendiente de autorización para el listado filtrado. Acreditar la admisión actual de DEV y los consumidores de STAGING y PROD mediante una comprobación de configuración por el operador o evidencia equivalente autorizada, sin revelar secretos. Confirmar el uso efectivo de `service_role` por el receptor. La prueba local usa configuración sintética. [API de metadatos](https://supabase.com/docs/reference/api/v1-get-a-function)
+2. **Acordar la ventana compartida.** Identificar quién opera cada emisor, las ejecuciones en vuelo, la política de retención actual y los desvíos que obligan a abortar. No se da por supuesta una pausa en DEV, STAGING ni PROD. Preparar una ventana con baja actividad y confirmaciones por ruta. Una espera deducida del piloto de DEV no acredita el drenaje en OPS.
+3. **Instalar primero el adaptador Edge.** Preservar el JWT confirmado del slug y su credencial de máquina. El adaptador sigue entendiendo el contrato SQL previo. Confirmar el estado mediante la API de gestión y acreditar convergencia sin invocar fuera del alcance autorizado. Si una solicitud todavía puede llegar a un handler anterior, esperar evidencia suficiente antes de emitir el estado nuevo.
+4. **Aplicar sólo el SQL revisado.** El archivo aislado verifica huellas y realiza el cambio en una transacción con tres segundos de espera máxima por bloqueo y diez segundos por sentencia. La columna nullable y el check `NOT VALID` evitan validar toda la tabla durante el corte y exigen el formato en las escrituras nuevas. Confirmar los permisos de cron y consumidores tras el commit. Ante drift, bloqueo o resultado incierto, releer catálogo y versión antes de continuar. El protocolo no depende de aplicar las otras migraciones pendientes.
+5. **Validar en una ventana independiente.** Acreditar una operación sintética autorizada y la lectura del panel con sus rutas legítimas. Comparar el acuse y su persistencia en ambas puntas. Los eventos de prueba en OPS y el eventual restablecimiento del envío de DEV requieren autorización propia. La cola histórica de DEV conserva su intervención separada.
+6. **Recuperar hacia adelante.** Conservar la columna de huella, las revocaciones y las claves ya aceptadas. Si falla el adaptador, recuperar una copia revisada que mantenga la compatibilidad de acuses. Si falla el SQL, conservar el cierre de permisos y corregir la parte necesaria sobre el catálogo confirmado. El original privado permite comparar código y evidencia. Cualquier detención de un emisor se decide por riesgo y con su responsable. La recuperación excluye restaurar permisos cliente amplios o reprocesar eventos sin confirmación.
+
+Las autorizaciones que faltan son la lectura acotada del historial de `000046` y de los metadatos, la validación sin valores secretos de la configuración de admisión, la futura ventana de cambios del único receptor en OPS y la posterior prueba de entrega. El proyecto OPS compartido, sus cron, las credenciales y las colas de los runtimes quedan fuera de la ejecución local.
