@@ -134,12 +134,13 @@ export function createPasswordHandler({
           return send(false, 503, "password_change_outcome_unknown");
         }
         const payload = await result.json().catch(() => null);
+        const code = [payload?.error_code, payload?.code].find((value) =>
+          safeAuthErrors.has(value)
+        );
         return send(
           false,
           result.status,
-          safeAuthErrors.has(payload?.code)
-            ? payload.code
-            : "auth_password_change_rejected",
+          code ?? "auth_password_change_rejected",
         );
       }
       const user = await result.json();

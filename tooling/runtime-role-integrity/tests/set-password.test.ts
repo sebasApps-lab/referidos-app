@@ -147,6 +147,21 @@ Deno.test("same password, missing current credential and reauthentication never 
   }
 });
 
+Deno.test("GoTrue numeric status and named error_code preserve the safe password error", async () => {
+  const { calls, send } = probe({
+    authResult: () =>
+      Response.json({
+        code: 422,
+        error_code: "same_password",
+        msg: "fixture detail",
+      }, { status: 422 }),
+  });
+  const response = await send();
+  assert.equal(response.status, 422);
+  assert.deepEqual(await response.json(), { ok: false, code: "same_password" });
+  assert.deepEqual(calls, ["GET", "read", "session", "PUT"]);
+});
+
 Deno.test("lost Auth response and mismatched Auth identity leave rotation pending", async () => {
   for (
     const authResult of [

@@ -307,7 +307,7 @@
         "supabase/functions/set-password/index.ts": "5a98b5bd72a25b26dd6b44c4dcb31e99fff34013b04ab75730469294b4d1f553"
       },
       "changed": {
-        "supabase/functions/set-password/handler.ts": "663d263b845f527fd8348f0694003680580eaeb9720bec44d2903cf28185af9d",
+        "supabase/functions/set-password/handler.ts": "3377293ce936617e42818ff68d05bd8b6bc4b9106bac53c4b783301ccb1cdbc5",
         "supabase/functions/set-password/index.ts": "95c954cc2f2613f7c383640f871361f224f9b5eb71a1bfd95b6bc7fc86760458"
       },
       "removed": []

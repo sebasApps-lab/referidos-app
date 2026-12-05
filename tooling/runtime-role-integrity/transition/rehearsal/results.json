@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-04",
+  "base": "0aa975265284a2a3b809110f4becf26fdc378c5a",
+  "cli": "3.4.0",
+  "imageDigests": {
+    "public.ecr.aws/supabase/edge-runtime:v1.79.5": "sha256:2b418245cc8298f109df3c905cfe9508f0ecc71a2e3a2aabcc495d893839d502",
+    "public.ecr.aws/supabase/postgres:17.12.0.002": "sha256:0b64586fb84124b9070525a6528616594a1aa84a75d84cd4c3d43acc8de3ba92",
+    "public.ecr.aws/supabase/gotrue:v2.198.0": "sha256:ba8c0c82c574756c835c696df2a2c698020cc408a42034013d3712e34de7964d",
+    "public.ecr.aws/supabase/postgrest:v16.6": "sha256:5ce030c153500fe90ba157da4da8ba99ab51d3bc7b95e071bd0b544b67a632f7",
+    "node:24.11.0-alpine": "sha256:f36fed0b2129a8492535e2853c64fbdbd2d29dc1219ee3217023ca48aebd3787"
+  },
+  "verifiedEdgePackages": 45,
+  "labBundles": 13,
+  "temporaryEdgeHolds": 40,
+  "sqlSha256": "22ad5ad3239d16cfd9ad8badd418062e8732bb2e0ed87e97e72c65e8f35242d9",
+  "previousDockerImagesPreserved": 26,
+  "hostedSupabaseRequests": 0,
+  "directTests": [
+    {
+      "name": "hold_and_legacy_drain",
+      "status": "pass",
+      "oldRequest": 200,
+      "newRequests": 503,
+      "inflightAfter": 0,
+      "heldRoutes": 40
+    },
+    {
+      "name": "sql_lock_timeout",
+      "status": "pass",
+      "sqlstate": "55P03",
+      "partialChange": false
+    },
+    {
+      "name": "sql_commit_and_versioning_acl",
+      "status": "pass",
+      "mutatorsProtected": 6
+    },
+    {
+      "name": "real_auth_registration_and_rest_permissions",
+      "status": "pass",
+      "cliente": 201,
+      "negocio": 201,
+      "profileEdit": 204,
+      "unauthorizedWrites": 403
+    },
+    {
+      "name": "staff_gates_and_user_ticket",
+      "status": "pass",
+      "unauthorizedOpsCalls": 0,
+      "ticket": 200,
+      "adminRead": 200,
+      "adminProvisioned": true,
+      "temporaryPasswordAccepted": true
+    },
+    {
+      "name": "real_password_change_recovery",
+      "status": "pass",
+      "directAuthStillPending": true,
+      "duplicatePassword": 422,
+      "unknown": 503,
+      "recovered": 200,
+      "rotationCleared": true,
+      "staffTicket": 200
+    },
+    {
+      "name": "real_auth_refresh_and_edge_device_revocation",
+      "status": "pass",
+      "sameSessionId": true,
+      "revokedProxy": 401,
+      "activeProxy": 200,
+      "deniedOpsCalls": 0
+    }
+  ],
+  "goTrueDuplicatePassword": {
+    "http": 422,
+    "numericCode": true,
+    "namedErrorCode": true,
+    "namedHeader": true
+  },
+  "focusedDenoTestsPassed": 13
+}
