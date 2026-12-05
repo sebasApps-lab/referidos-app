@@ -65,7 +65,8 @@
     "edge_entry_sha256": "b68097948936b9b2a31f5bb59e1469c16246d90e82d7e15e2de02b92b5f847c6",
     "local_deno_bundle_sha256": "c5db65717ada23368e12bc82f98c7c7770a4c24f9dcf80843d154fd1e780bdef",
     "dlq_panel_acl_sha256": "738b8a8b5d1dacaf9c2cee03eb512daeab2fe3462e5835de960c7e9d06f9256c",
-    "edge_config_sha256": "f4cb7a5a4fed4abe82d5c8d6498a671c47d68f9ab134e763f1a30d1d5bd56905"
+    "edge_config_sha256": "f4cb7a5a4fed4abe82d5c8d6498a671c47d68f9ab134e763f1a30d1d5bd56905",
+    "mutation_acl_sha256": "73d3600933e5d69e552da956048138de363ba39bc569dbdc09196979847d17f2"
   },
   "test_image": "docker.io/library/postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929",
   "dlq_acl_observed": {
@@ -156,5 +157,176 @@
         "service_role": true
       }
     ]
+  },
+  "runtime_compatibility": {
+    "baseline_commit": "3260b08adc2008817ccfdee77a9d39372ab0ed5d",
+    "project_ref": "ymhaveuksdzlfuecvkmx",
+    "inspected_on": "2026-12-05",
+    "runtimes": {
+      "staging": {
+        "project_ref": "iegjfeaadayfvqockwov",
+        "functions": {
+          "ops-telemetry-sync-dispatch": {
+            "status": "ACTIVE",
+            "version": 7,
+            "verify_jwt": false,
+            "ezbr_sha256": "e891065c6119177738a2887a66afd066b719325afa03d67d172a70eb0d546ad5",
+            "import_map": false,
+            "updated_at": "2026-02-20T18:49:19.704Z",
+            "source_files": [
+              {
+                "path": "ops-telemetry-sync-dispatch/index.ts",
+                "bytes": 10104,
+                "sha256": "21ceae3125e333bd7c03c58190910bb92631211f5d8accd7615344a16449eb1f"
+              },
+              {
+                "path": "_shared/support.ts",
+                "bytes": 3640,
+                "sha256": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992"
+              }
+            ]
+          },
+          "ops-telemetry-admin-proxy": {
+            "status": "ACTIVE",
+            "version": 1,
+            "verify_jwt": true,
+            "ezbr_sha256": "3be610379a99fdb61368666c2c59bd97da155f770cd229baaa8292c149229fd8",
+            "import_map": false,
+            "updated_at": "2026-04-12T21:43:39.970Z",
+            "source_files": [
+              {
+                "path": "ops-telemetry-admin-proxy/index.ts",
+                "bytes": 5657,
+                "sha256": "35211b2213a455539d88d73ac92ed0e9a39291367f6f69836fa5c4c0cc5a6829"
+              },
+              {
+                "path": "_shared/support.ts",
+                "bytes": 6886,
+                "sha256": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f"
+              }
+            ]
+          }
+        },
+        "read_only_outbox_catalog": {
+          "claim": [
+            {
+              "definition_sha256": "837c8c90afae787aeaa11b711f3a249ee2ba8e77d196a6aab4a3d11d091c530c",
+              "due_retry_filter": true,
+              "eligibility_barrier": false,
+              "failed_in_claim_states": true,
+              "mentions_failed": true,
+              "mentions_sending": true,
+              "mentions_twenty_minutes": true,
+              "signature": "ops_sync_claim_outbox(integer)"
+            }
+          ],
+          "outbox_columns": [
+            {
+              "attname": "next_retry_at",
+              "attnotnull": true,
+              "present": true
+            }
+          ],
+          "read_only": "on",
+          "reader": "supabase_read_only_user"
+        },
+        "configured_credentials": {
+          "project_ref": "iegjfeaadayfvqockwov",
+          "sender_token_configured": true,
+          "sender_token_exact_match_ops": true,
+          "sender_project_ref_matches": true,
+          "sender_env_present": true,
+          "sender_env_matches": true,
+          "sender_ingest_url_matches": true,
+          "proxy_ops_origin_matches": true,
+          "proxy_credential_configured": true,
+          "ops_reserved_service_role_digest_listed": true,
+          "proxy_matches_ops_reserved_binding": true,
+          "proxy_diag_flag_present": false
+        }
+      },
+      "prod": {
+        "project_ref": "ztcsrfwvjgqnmhnlpeye",
+        "functions": {
+          "ops-telemetry-sync-dispatch": {
+            "status": "ACTIVE",
+            "version": 7,
+            "verify_jwt": false,
+            "ezbr_sha256": "e891065c6119177738a2887a66afd066b719325afa03d67d172a70eb0d546ad5",
+            "import_map": false,
+            "updated_at": "2026-02-20T18:48:16.653Z",
+            "source_files": [
+              {
+                "path": "ops-telemetry-sync-dispatch/index.ts",
+                "bytes": 10104,
+                "sha256": "21ceae3125e333bd7c03c58190910bb92631211f5d8accd7615344a16449eb1f"
+              },
+              {
+                "path": "_shared/support.ts",
+                "bytes": 3640,
+                "sha256": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992"
+              }
+            ]
+          },
+          "ops-telemetry-admin-proxy": {
+            "status": "ACTIVE",
+            "version": 1,
+            "verify_jwt": true,
+            "ezbr_sha256": "3be610379a99fdb61368666c2c59bd97da155f770cd229baaa8292c149229fd8",
+            "import_map": false,
+            "updated_at": "2026-04-12T21:43:54.138Z",
+            "source_files": [
+              {
+                "path": "ops-telemetry-admin-proxy/index.ts",
+                "bytes": 5657,
+                "sha256": "35211b2213a455539d88d73ac92ed0e9a39291367f6f69836fa5c4c0cc5a6829"
+              },
+              {
+                "path": "_shared/support.ts",
+                "bytes": 6886,
+                "sha256": "eb99887177cdf7b26626d3c796df7619e0775d4fd33d9be70f49ac291c2b300f"
+              }
+            ]
+          }
+        },
+        "read_only_outbox_catalog": {
+          "claim": [
+            {
+              "definition_sha256": "837c8c90afae787aeaa11b711f3a249ee2ba8e77d196a6aab4a3d11d091c530c",
+              "due_retry_filter": true,
+              "eligibility_barrier": false,
+              "failed_in_claim_states": true,
+              "mentions_failed": true,
+              "mentions_sending": true,
+              "mentions_twenty_minutes": true,
+              "signature": "ops_sync_claim_outbox(integer)"
+            }
+          ],
+          "outbox_columns": [
+            {
+              "attname": "next_retry_at",
+              "attnotnull": true,
+              "present": true
+            }
+          ],
+          "read_only": "on",
+          "reader": "supabase_read_only_user"
+        },
+        "configured_credentials": {
+          "project_ref": "ztcsrfwvjgqnmhnlpeye",
+          "sender_token_configured": true,
+          "sender_token_exact_match_ops": true,
+          "sender_project_ref_matches": true,
+          "sender_env_present": true,
+          "sender_env_matches": true,
+          "sender_ingest_url_matches": true,
+          "proxy_ops_origin_matches": true,
+          "proxy_credential_configured": true,
+          "ops_reserved_service_role_digest_listed": true,
+          "proxy_matches_ops_reserved_binding": true,
+          "proxy_diag_flag_present": false
+        }
+      }
+    }
   }
 }

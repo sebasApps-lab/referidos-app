@@ -9,8 +9,9 @@ import ts from "typescript";
 import { prepareSource } from "./prepare-edge.mjs";
 
 const image = "docker.io/library/postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929";
-const [captureDir, capturedEdge, extra] = process.argv.slice(2);
-assert(captureDir && capturedEdge && !extra, "Use the private OPS SQL capture and the captured Edge functions directory.");
+const [captureDir, capturedEdge, mode, extra] = process.argv.slice(2);
+assert(captureDir && capturedEdge && !extra && (mode === undefined || mode === "--mutation-acl-only"),
+  "Use the private OPS SQL capture and Edge functions directory, optionally with --mutation-acl-only.");
 const slug = "ops-telemetry-ingest";
 const label = "com.referidos.test.telemetry";
 const identity = randomUUID();
@@ -275,29 +276,53 @@ async function projectionAndPanelAccess() {
   console.log("PASS 000046 backfill and trigger, preserved DLQ rows and exclusive panel RPC ACL");
 }
 
-assert.match(docker(["context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"]), /^npipe:.*dockerDesktopLinuxEngine$/);
-let created = false;
-try {
-  docker(["run", "--pull=never", "-d", "--rm", "--network", "none",
-    "--tmpfs", "/var/lib/postgresql/data", "--name", container, "--label", label + "=" + identity,
-    "-e", "POSTGRES_DB=" + database, "-e", "POSTGRES_HOST_AUTH_METHOD=trust", image]);
-  created = true;
-  for (let attempt = 0; attempt < 25; attempt++) {
-    try {
-      const result = sql("select current_database(), current_setting('server_version_num');");
-      assert.equal(result, database + "|170006");
-      break;
-    } catch (error) {
-      if (attempt === 24 || error instanceof assert.AssertionError) throw error;
-      await delay(350);
-    }
-  }
+async function mutationAclOnly() {
+  const candidate = await readFile(new URL("./mutation-acl.sql", import.meta.url), "utf8");
+  const signatures = Object.keys(evidence.active_sql).filter((signature) =>
+    /^(ops_telemetry_ingest_batch|ops_telemetry_rollover_hot_to_cold|ops_telemetry_purge_expired|ops_telemetry_ingest_dlq_purge_groups_(upsert|remove)_row)\(/.test(signature));
+  assert.equal(signatures.length, 7);
 
+  const fingerprint = () => sql("select jsonb_object_agg(p.oid::regprocedure::text," +
+      "encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex')) from pg_proc p where" +
+      " p.pronamespace='public'::regnamespace;");
+  const before = fingerprint();
+  const roleAccess = (name) => sql("select has_function_privilege('anon'," + name + ",'EXECUTE')," +
+      "has_function_privilege('authenticated'," + name + ",'EXECUTE')," +
+      "has_function_privilege('service_role'," + name + ",'EXECUTE')," +
+      "has_function_privilege('postgres'," + name + ",'EXECUTE');");
+  const asRegprocedure = (signature) => quote("public." + signature) + "::regprocedure";
+
+  sql("create role fixture_inherited; grant fixture_inherited to authenticated;" +
+    " grant execute on function public.ops_telemetry_purge_expired() to fixture_inherited;");
+  assert.throws(() => applyMigration(candidate), /Unexpected OPS telemetry mutator ACL/);
+  for (const signature of signatures) assert.equal(roleAccess(asRegprocedure(signature)), "t|t|t|t");
+  sql("revoke fixture_inherited from authenticated;");
+
+  applyMigration(candidate);
+  for (const signature of signatures) assert.equal(roleAccess(asRegprocedure(signature)), "f|f|t|t");
+  for (const routine of activeReadRpcs) assert.equal(roleAccess(asRegprocedure(routine.signature)), "t|t|t|t");
+  assert.equal(fingerprint(), before, "ACL-only candidate changed a function definition");
+  assert.equal(sql(role + "select count(*) from " + call(origins.dev, "dev", []) + ";"), "0");
+  assert.equal(sql("select jsonb_typeof(public.ops_telemetry_rollover_hot_to_cold(20000))," +
+    "jsonb_typeof(public.ops_telemetry_purge_expired());"), "object|object");
+  console.log("PASS independent mutation ACL, inherited ACL rollback, unchanged RPC bodies and existing machine/cron identities");
+
+  applyMigration(await readFile(new URL("./receiver.sql", import.meta.url), "utf8"));
+  for (const signature of signatures) assert.equal(roleAccess(asRegprocedure(signature)), "f|f|t|t");
+  for (const routine of activeReadRpcs) assert.equal(roleAccess(asRegprocedure(routine.signature)), "t|t|t|t");
+  assert.equal(sql(role + "select r.status from " +
+    call(origins.dev, "dev", [sample("acl-cutover")]) + " r;"), "accepted");
+  console.log("PASS receiver candidate follows mutation ACL with no dependency on 000046 or DLQ reader closure");
+}
+
+async function tests() {
   sql(reconstruct());
   for (const [name, expected] of Object.entries(evidence.active_sql)) {
     assert.equal(sql("select encode(sha256(convert_to(pg_get_functiondef(" +
       quote("public." + name) + "::regprocedure), 'UTF8')), 'hex');"), expected, name);
   }
+  if (mode === "--mutation-acl-only") return await mutationAclOnly();
+
   const originalResult = sql(role + "select r.status || '|' || position('ambiguous' in r.detail) from " +
     call(origins.dev, "dev", [sample("baseline-probe")]) + " r;");
   assert.match(originalResult, /^rejected\|[1-9][0-9]*$/);
@@ -318,6 +343,27 @@ try {
   await concurrentBatches();
   await edgeContract();
   await projectionAndPanelAccess();
+}
+
+assert.match(docker(["context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"]), /^npipe:.*dockerDesktopLinuxEngine$/);
+let created = false;
+try {
+  docker(["run", "--pull=never", "-d", "--rm", "--network", "none",
+    "--tmpfs", "/var/lib/postgresql/data", "--name", container, "--label", label + "=" + identity,
+    "-e", "POSTGRES_DB=" + database, "-e", "POSTGRES_HOST_AUTH_METHOD=trust", image]);
+  created = true;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    try {
+      const result = sql("select current_database(), current_setting('server_version_num');");
+      assert.equal(result, database + "|170006");
+      break;
+    } catch (error) {
+      if (attempt === 24 || error instanceof assert.AssertionError) throw error;
+      await delay(350);
+    }
+  }
+
+  await tests();
 } finally {
   if (created) {
     assert.equal(docker(["inspect", "--format", "{{ index .Config.Labels \"" + label + "\" }}", container]), identity);
