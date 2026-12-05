@@ -1,0 +1,5 @@
+project_id = "runtime-role-drain-pilot"
+
+[functions.runtime-role-drain-pilot]
+verify_jwt = true
+entrypoint = "./functions/runtime-role-drain-pilot/index.ts"
