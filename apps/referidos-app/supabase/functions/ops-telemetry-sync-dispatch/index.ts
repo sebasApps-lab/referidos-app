@@ -6,22 +6,20 @@ import {
   requireAuthUser,
   supabaseAdmin,
 } from "../_shared/support.ts";
+import { dispatchOutbox, type OutboxClaim, validClaims } from "./delivery.ts";
 
 type JsonObject = Record<string, unknown>;
 
-type OutboxRow = {
-  id: string;
+type OutboxRow = OutboxClaim & {
   tenant_id: string;
   domain: string;
   source_table: string;
   source_row_id: string;
-  source_event_key: string;
   source_app_id: string;
   event_type: string;
   occurred_at: string;
   retention_tier: string;
   payload: JsonObject;
-  attempts: number;
 };
 
 type RuntimeConfigRow = {
@@ -49,16 +47,6 @@ function asNumber(value: unknown, fallback: number) {
 function clampLimit(value: unknown, fallback: number) {
   const raw = Math.trunc(asNumber(value, fallback));
   return Math.min(1000, Math.max(1, raw));
-}
-
-function backoffMinutes(attempts: number) {
-  const exponent = Math.min(Math.max(attempts, 1), 8);
-  return Math.min(180, Math.pow(2, exponent));
-}
-
-function nextRetryIso(attempts: number) {
-  const minutes = backoffMinutes(attempts);
-  return new Date(Date.now() + minutes * 60 * 1000).toISOString();
 }
 
 function isObject(value: unknown): value is JsonObject {
@@ -113,50 +101,13 @@ function ensureEnv() {
 async function claimRows(limit: number) {
   const { data, error } = await supabaseAdmin.rpc("ops_sync_claim_outbox", {
     p_limit: limit,
+    p_safe_protocol: 1,
   });
-  if (error) throw new Error(error.message);
-  return ((data || []) as OutboxRow[]).map((row) => ({
+  if (error || !validClaims(data, limit)) throw new Error("outbox_claim_unconfirmed");
+  return (data as OutboxRow[]).map((row) => ({
     ...row,
-    attempts: Number(row.attempts || 0),
     payload: isObject(row.payload) ? row.payload : {},
   }));
-}
-
-async function markRowsSent(rowIds: string[]) {
-  if (!rowIds.length) return;
-  const { error } = await supabaseAdmin
-    .from("ops_sync_outbox")
-    .update({
-      status: "sent",
-      sent_at: new Date().toISOString(),
-      last_error: null,
-      updated_at: new Date().toISOString(),
-    })
-    .in("id", rowIds);
-  if (error) throw new Error(error.message);
-}
-
-async function markRowsFailed(rows: OutboxRow[], reason: string) {
-  for (const row of rows) {
-    const nextStatus = row.attempts >= 8 ? "dead" : "failed";
-    const payload = {
-      status: nextStatus,
-      ...(nextStatus === "failed"
-        ? { next_retry_at: nextRetryIso(row.attempts) }
-        : {}),
-      last_error: reason.slice(0, 1000),
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await supabaseAdmin
-      .from("ops_sync_outbox")
-      .update(payload)
-      .eq("id", row.id);
-    if (error) {
-      // Continue best effort. We avoid hard-failing the whole cycle.
-      // eslint-disable-next-line no-console
-      console.error("ops_sync_mark_failed_error", row.id, error.message);
-    }
-  }
 }
 
 serve(async (req) => {
@@ -216,12 +167,11 @@ serve(async (req) => {
   let claimedRows: OutboxRow[] = [];
   try {
     claimedRows = await claimRows(limit);
-  } catch (error) {
+  } catch {
     return jsonResponse(
       {
         ok: false,
         error: "claim_failed",
-        detail: error instanceof Error ? error.message : "claim_failed",
       },
       500,
       cors,
@@ -239,6 +189,9 @@ serve(async (req) => {
         claimed: 0,
         sent: 0,
         failed: 0,
+        unknown: 0,
+        persistence_unconfirmed: 0,
+        remote_accepted: 0,
       },
       200,
       cors,
@@ -266,89 +219,33 @@ serve(async (req) => {
     })),
   };
 
-  let response: Response;
-  let responseJson: JsonObject = {};
-  try {
-    response = await fetch(ingestUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-ops-telemetry-token": sharedToken,
-      },
-      body: JSON.stringify(payload),
-    });
-    responseJson = (await response.json().catch(() => ({}))) as JsonObject;
-  } catch (error) {
-    await markRowsFailed(
-      claimedRows,
-      `network_error:${error instanceof Error ? error.message : "fetch_failed"}`,
-    );
-    return jsonResponse(
-      {
-        ok: false,
-        error: "ingest_unreachable",
-        detail: error instanceof Error ? error.message : "fetch_failed",
-        claimed: claimedRows.length,
-      },
-      502,
-      cors,
-    );
-  }
-
-  if (!response.ok || responseJson.ok === false) {
-    await markRowsFailed(
-      claimedRows,
-      asString(responseJson.detail, asString(responseJson.error, "ingest_failed")),
-    );
-    return jsonResponse(
-      {
-        ok: false,
-        error: "ingest_failed",
-        detail: asString(responseJson.detail, asString(responseJson.error, "ingest_failed")),
-        claimed: claimedRows.length,
-      },
-      502,
-      cors,
-    );
-  }
-
-  const acceptedKeys = new Set(
-    (Array.isArray(responseJson.accepted_source_event_keys)
-      ? responseJson.accepted_source_event_keys
-      : []
-    )
-      .map((item) => asString(item))
-      .filter(Boolean),
-  );
-
-  const rowsSent = claimedRows.filter((row) => acceptedKeys.has(row.source_event_key));
-  const rowsFailed = claimedRows.filter((row) => !acceptedKeys.has(row.source_event_key));
-
-  try {
-    await markRowsSent(rowsSent.map((row) => row.id));
-  } catch (error) {
-    await markRowsFailed(
-      rowsSent,
-      `mark_sent_failed:${error instanceof Error ? error.message : "mark_sent_failed"}`,
-    );
-  }
-
-  if (rowsFailed.length) {
-    await markRowsFailed(rowsFailed, "not_acked_by_ops_ingest");
+  const result = await dispatchOutbox(supabaseAdmin, claimedRows, {
+    url: ingestUrl,
+    token: sharedToken,
+    project: sourceProjectRef,
+    environment: sourceEnvKey,
+  }, payload);
+  const error = result.persistence_unconfirmed > 0
+    ? "outbox_persistence_unconfirmed"
+    : result.unknown > 0
+    ? "ops_delivery_unknown"
+    : null;
+  if (error) {
+    console.error("ops_sync_dispatch_unconfirmed", { error, claimed: claimedRows.length, ...result });
   }
 
   return jsonResponse(
     {
-      ok: true,
+      ok: error === null,
       mode,
       actor,
       panel_key: panelKey,
       force,
       claimed: claimedRows.length,
-      sent: rowsSent.length,
-      failed: rowsFailed.length,
+      ...result,
+      ...(error ? { error } : {}),
     },
-    200,
+    result.persistence_unconfirmed > 0 ? 503 : error ? 502 : 200,
     cors,
   );
 });

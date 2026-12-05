@@ -14,6 +14,11 @@ const SESSION_ROUTES = ["session-list", "session-register", "session-revoke", "s
 const PROFILE_WRITERS = ["delete-account", "validate-registration"];
 const TICKET_CAPTURE = new URL("./evidence/ticket-app-cache/capture/", import.meta.url);
 const DEV_PROXY_GATES = {
+  "ops-telemetry-sync-dispatch": {
+    start: 182,
+    end: 199,
+    sourceSha256: "f11b028381bb2c8df95d6f9148790f42133a6af04f7ad16b7744843c956d5a89",
+  },
   "ops-telemetry-admin-proxy": {
     start: 147,
     end: 164,
@@ -141,9 +146,15 @@ export async function describeDevPackage(snapshotPath) {
     if (staff.has(slug)) {
       const gate = { ...staff.get(slug), ...DEV_PROXY_GATES[slug] };
       const guarded = replaceGate(entrySource, gate);
-      const updated = slug === "ops-telemetry-sync-dispatch"
-        ? applyWriterOverlay(slug, guarded)
-        : guarded;
+      let updated = guarded;
+      if (slug === "ops-telemetry-sync-dispatch") {
+        updated = applyWriterOverlay(slug, guarded);
+        const delivery = new URL(
+          "../../../apps/referidos-app/supabase/functions/ops-telemetry-sync-dispatch/delivery.ts",
+          import.meta.url,
+        );
+        candidate.set(slug + "/delivery.ts", await readTracked(delivery));
+      }
       candidate.set(entrypoint, Buffer.from(updated));
       for (const [path, data] of sharedGate) candidate.set(path, data);
       reason = "staff-authorization:" + gate.policy;

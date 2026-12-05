@@ -217,7 +217,8 @@
       "changed": {
         "supabase/functions/_shared/staff-gate.ts": "d3f6fd3f5327dae3d6d5d384684982b4082da71fa92b8e731fe6075f1a55003c",
         "supabase/functions/_shared/staff-runtime.ts": "ec670b6b136a2725db007bd10a18aed2c238c9de2c07463b97ddad79a679e0e2",
-        "supabase/functions/ops-telemetry-sync-dispatch/index.ts": "fd57a5af53426665b70913ed70f01f36ecac34a700aed729b3531e03608f1435"
+        "supabase/functions/ops-telemetry-sync-dispatch/delivery.ts": "e9e568a33be4f258ea8ebe76e85eff64acb0277b54bbeb0aa58d98146585a86c",
+        "supabase/functions/ops-telemetry-sync-dispatch/index.ts": "f1e2132cc26421c01096f88e5a2f56ac3c654b082bbf08eb8388ce40282dbc42"
       },
       "removed": []
     },

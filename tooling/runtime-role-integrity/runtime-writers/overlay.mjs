@@ -146,6 +146,15 @@ const gatewaySessionFallback = `    // Edge gateway already enforces JWT validit
 
 `;
 
+function dispatchSection(source, first, last) {
+  const start = source.indexOf(first);
+  const end = last ? source.indexOf(last, start + first.length) : source.length;
+  if (start < 0 || end <= start || source.indexOf(first, start + first.length) >= 0) {
+    throw new Error("Cambió la estructura del despachador.");
+  }
+  return source.slice(start, end);
+}
+
 export function applyWriterOverlay(name, sourceText) {
   const lineEnding = sourceText.includes("\r\n") ? "\r\n" : "\n";
   let source = sourceText.replaceAll("\r\n", "\n");
@@ -170,13 +179,22 @@ export function applyWriterOverlay(name, sourceText) {
     source = replaceOnce(source, sessionAuthProbe, canonicalSessionAuth);
     source = replaceOnce(source, "    user: resolvedUser,", "    user,");
   } else if (name === "ops-telemetry-sync-dispatch") {
+    const canonical = readFileSync(new URL(
+      "../../../apps/referidos-app/supabase/functions/ops-telemetry-sync-dispatch/index.ts",
+      import.meta.url,
+    ), "utf8").replaceAll("\r\n", "\n");
+    const cronCheck = ["async function validateCronToken(", "async function claimRows("];
+    if (dispatchSection(source, ...cronCheck) !== dispatchSection(canonical, ...cronCheck)) {
+      throw new Error("Cambió la autorización de cron de DEV.");
+    }
     source = replaceOnce(
       source,
-      '      next_retry_at: nextStatus === "failed" ? nextRetryIso(row.attempts) : null,',
-      `      ...(nextStatus === "failed"
-        ? { next_retry_at: nextRetryIso(row.attempts) }
-        : {}),`,
+      '} from "../_shared/support.ts";\n',
+      '} from "../_shared/support.ts";\nimport { dispatchOutbox, type OutboxClaim, validClaims } from "./delivery.ts";\n',
     );
+    for (const anchors of [["type JsonObject =", "\nserve("], ["  let claimedRows: OutboxRow[]"]]) {
+      source = replaceOnce(source, dispatchSection(source, ...anchors), dispatchSection(canonical, ...anchors));
+    }
   } else {
     throw new Error(`Función no incluida en el overlay: ${name}`);
   }

@@ -117,6 +117,10 @@ export async function renderOverlay(repository = ROOT) {
     const file = FUNCTIONS + entry.slug + "/index.ts";
     const source = await readFile(new URL(file, repository), "utf8");
     files.set(file, replaceGate(source, entry));
+    if (entry.slug === "ops-telemetry-sync-dispatch") {
+      const dependency = FUNCTIONS + entry.slug + "/delivery.ts";
+      files.set(dependency, await readFile(new URL(dependency, repository), "utf8"));
+    }
   }
   for (const filename of ["staff-gate.ts", "staff-runtime.ts"]) {
     files.set(

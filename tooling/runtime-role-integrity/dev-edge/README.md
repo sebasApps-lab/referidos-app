@@ -30,6 +30,8 @@ El catálogo sigue filtrando la audiencia y usa la caché disponible. Si está v
 
 El ejecutor y el callback de versionado del runtime usan su cliente de servicio para registrar y cerrar ejecuciones. El script de promoción también usa un cliente de administración. Sus permisos SQL se conservan. Las operaciones del proxy en el proyecto OPS mantienen su contrato.
 
+El reemplazo de `ops-telemetry-sync-dispatch` requiere también el SQL aislado del outbox, que cierra el reclamo anterior y habilita el protocolo 1. Su plan incluye contención, drenaje, conciliación y autorización propia. El SQL del paquete de roles conserva su contenido y no instala ese protocolo. [Procedimiento del outbox](../transition/outbox-retry/)
+
 ## Validación del complemento de tickets
 
 Pasaron los tres catálogos de PostgreSQL aislado con doble aplicación, 35 pruebas Deno y 19 Node. Las pruebas de tickets cubren caché disponible y vacía, fallos y denegaciones, reutilización y apertura anónima. Deno empaquetó los 45 candidatos y 45 originales. El chequeo de tipos encontró 192 diagnósticos heredados iguales en ambos conjuntos. Supabase CLI validó el TOML nuevo, que conserva JWT habilitado. El [complemento](evidence/ticket-app-cache/) incluye las fuentes y las instrucciones para verificar sus huellas.

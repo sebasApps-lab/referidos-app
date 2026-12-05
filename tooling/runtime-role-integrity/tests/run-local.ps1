@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$OutboxOnly)
 
 $ErrorActionPreference = 'Stop'
 $fixtureDirectory = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\', '/')
@@ -79,6 +79,34 @@ try {
     $reported = (Invoke-LocalPsql 'postgres' @('-At', '-c', 'show data_directory') | Out-String).Trim()
     if (-not [System.IO.Path]::GetFullPath($reported).Equals($dataDirectory, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Server data directory does not match the generated isolated cluster.'
+    }
+
+    if ($OutboxOnly) {
+        $database = 'runtime_outbox_fixture'
+        Invoke-LocalPsql 'postgres' @('-c', "CREATE DATABASE $database TEMPLATE template0")
+        $legacy = Get-Content -Raw -LiteralPath (Join-Path $runtimeMigrations '20260301_000022_ops_telemetry_outbox_sync.sql')
+        $first = $legacy.IndexOf('create table if not exists public.ops_sync_outbox')
+        $last = $legacy.IndexOf('drop policy if exists ops_sync_outbox_select_support_admin')
+        if ($first -lt 0 -or $last -le $first) { throw 'Cannot locate the outbox migration projection.' }
+        $projection = Join-Path $runDirectory 'legacy-outbox.sql'
+        [IO.File]::WriteAllText($projection, $legacy.Substring($first, $last - $first))
+        $config = Join-Path $runtimeMigrations '20260302_000023_ops_sync_runtime_config_helper.sql'
+        $outboxDirectory = Join-Path $fixtureDirectory '../transition/outbox-retry'
+        $outboxTest = Join-Path $outboxDirectory 'outbox-safeguards.test.sql'
+        Invoke-LocalPsql $database @('-v', "legacy_outbox=$($projection.Replace('\','/'))",
+            '-v', "legacy_config=$($config.Replace('\','/'))", '-f', $outboxTest)
+
+        $snapshotSql = Join-Path $outboxDirectory 'reconciliation-snapshot.read-only.sql'
+        $snapshot = Invoke-LocalPsql $database @('-t', '-A', '-c', 'BEGIN READ ONLY', '-f', $snapshotSql, '-c', 'COMMIT') |
+            ConvertFrom-Json
+        if ($snapshot.expected_count -ne 12 -or $snapshot.rows.Count -ne $snapshot.expected_count -or
+                $snapshot.read_only -ne 'on' -or $snapshot.rls_active -or
+                $snapshot.rows[0].logical_group_sha256 -notmatch '^[0-9a-f]{64}$' -or
+                $snapshot.rows[0].payload_sha256 -notmatch '^[0-9a-f]{64}$') {
+            throw 'Incomplete or invalid isolated outbox snapshot.'
+        }
+        'PASS real PostgreSQL read-only reconciliation snapshot'
+        return
     }
 
     foreach ($environment in @('dev','staging','prod')) {

@@ -89,7 +89,10 @@ test("validated machine branches and owner-only ticket creation retain their exi
         marker + "\n    const staffAccess = await authorizeRuntimeStaff",
       ),
     );
-    for (const line of oldPrefix.split("\n")) {
+    const machineAuthorization = slug === "ops-telemetry-sync-dispatch"
+      ? oldPrefix.slice(oldPrefix.indexOf("async function validateCronToken("), oldPrefix.indexOf("async function claimRows("))
+      : oldPrefix;
+    for (const line of machineAuthorization.split("\n")) {
       if (!/\b(requireAuthUser|getUsuarioByAuthId)\b/.test(line)) {
         assert.ok(newSource.includes(line));
       }
