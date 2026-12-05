@@ -1,5 +1,4 @@
--- Review candidate, outside the migration tree. Baseline is the private OPS catalog capture.
-begin;
+-- Review candidate, outside the migration tree. Run in the migrator's transaction.
 
 set local lock_timeout = '3s';
 set local statement_timeout = '10s';
@@ -12,7 +11,11 @@ begin
     select * from (values
       ('public.ops_telemetry_ingest_batch(text,text,text,text,text,jsonb)', '339015f350acce9654cb6834226e5b27a1ff45447b670e7aa3c5cf08a9acdf60'),
       ('public.ops_telemetry_rollover_hot_to_cold(integer)', '4f5b10fb40abd5a2ca7dd1fa7e04669456b6a771fcb54117b8083e2d8c288a47'),
-      ('public.ops_telemetry_purge_expired()', 'cfab713f68cf6c7e8f31674683c9989428a968dc080e3d0ab3fa33e48239622e')
+      ('public.ops_telemetry_purge_expired()', 'cfab713f68cf6c7e8f31674683c9989428a968dc080e3d0ab3fa33e48239622e'),
+      ('public.ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamptz,timestamptz)', '388c0a1e027503908df23edaaf2bec5889b44c988afee4dba172e452d9fc91d7'),
+      ('public.ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamptz,timestamptz,integer,integer)', '5be6f9874b58f57a140710e4220e4d62d30b497be592e92a3e85c1ffd492684d'),
+      ('public.ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamptz)', '9c0f835b9a6ea175c0fc2889f9fc0eae8fdecfe9433fcdd0fa65285c7bb5018e'),
+      ('public.ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamptz,integer,integer)', 'b951fcd52c33d1e93cd7f17aa668e0fad60c1652956b43f9d8e2677fc70b375a')
     ) as known(signature, sha256)
   loop
     if encode(sha256(convert_to(pg_get_functiondef(to_regprocedure(expected.signature)), 'UTF8')), 'hex')
@@ -20,6 +23,12 @@ begin
       raise exception 'OPS telemetry baseline changed: %', expected.signature;
     end if;
   end loop;
+  if (select count(*) from pg_catalog.pg_proc p
+      where p.pronamespace = 'public'::regnamespace
+        and p.proname in ('ops_telemetry_ingest_dlq_purge_groups_upsert_row',
+                          'ops_telemetry_ingest_dlq_purge_groups_remove_row')) <> 4 then
+    raise exception 'Unexpected OPS telemetry projection mutator overloads';
+  end if;
 end;
 $preflight$;
 
@@ -228,32 +237,30 @@ begin
 end;
 $function$;
 
-revoke execute on function public.ops_telemetry_ingest_batch(text,text,text,text,text,jsonb),
-  public.ops_telemetry_rollover_hot_to_cold(integer), public.ops_telemetry_purge_expired()
-  from public, anon, authenticated;
-grant execute on function public.ops_telemetry_ingest_batch(text,text,text,text,text,jsonb),
-  public.ops_telemetry_rollover_hot_to_cold(integer), public.ops_telemetry_purge_expired()
-  to service_role;
-
 do $verify_acl$
 declare
-  v_function regprocedure;
+  v_signature text;
+  v_function oid;
 begin
-  for v_function in
-    select unnest(array[
-      'public.ops_telemetry_ingest_batch(text,text,text,text,text,jsonb)'::regprocedure,
-      'public.ops_telemetry_rollover_hot_to_cold(integer)'::regprocedure,
-      'public.ops_telemetry_purge_expired()'::regprocedure
-    ])
+  foreach v_signature in array array[
+    'public.ops_telemetry_ingest_batch(text,text,text,text,text,jsonb)',
+    'public.ops_telemetry_rollover_hot_to_cold(integer)',
+    'public.ops_telemetry_purge_expired()',
+    'public.ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamptz,timestamptz)',
+    'public.ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamptz,timestamptz,integer,integer)',
+    'public.ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamptz)',
+    'public.ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamptz,integer,integer)'
+  ]
   loop
+    execute 'revoke execute on function ' || v_signature || ' from public, anon, authenticated';
+    execute 'grant execute on function ' || v_signature || ' to service_role';
+    v_function := v_signature::regprocedure;
     if has_function_privilege('anon', v_function, 'EXECUTE')
         or has_function_privilege('authenticated', v_function, 'EXECUTE')
         or not has_function_privilege('service_role', v_function, 'EXECUTE')
         or not has_function_privilege('postgres', v_function, 'EXECUTE') then
-      raise exception 'Unexpected telemetry RPC ACL: %', v_function;
+      raise exception 'Unexpected telemetry RPC ACL: %', v_signature;
     end if;
   end loop;
 end;
 $verify_acl$;
-
-commit;

@@ -51,16 +51,36 @@ async function main(baseline, output, extra) {
   assert(root.split(sep).includes(".android-local"), "The Edge package belongs under .android-local");
   const target = join(root, basename(output));
   const candidate = await prepareSource(baseline);
+  const metadata = JSON.parse(await readFile(new URL("./evidence.json", import.meta.url), "utf8"));
+  const active = metadata.active_edge;
+  assert.equal(metadata.project_ref, "ymhaveuksdzlfuecvkmx");
+  assert.equal(active.slug, "ops-telemetry-ingest");
+  assert.equal(active.status, "ACTIVE");
+  assert.equal(active.verify_jwt, false);
+  assert.equal(active.import_map, false);
+  assert.match(active.hosted_bundle_sha256, /^[a-f0-9]{64}$/);
+  const config = [
+    'project_id = "referidos-ops-telemetry-review"',
+    '',
+    '[functions.ops-telemetry-ingest]',
+    'verify_jwt = false',
+    'entrypoint = "./functions/ops-telemetry-ingest/index.ts"',
+    '',
+  ].join("\n");
   await mkdir(target);
-  const hashes = {};
+  const files = new Map([["supabase/config.toml", Buffer.from(config)]]);
   for (const [path, contents] of candidate) {
-    const to = join(target, "functions", path);
+    files.set("supabase/functions/" + path, contents);
+  }
+  const hashes = {};
+  for (const [path, contents] of files) {
+    const to = join(target, path);
     await mkdir(dirname(to), { recursive: true });
     await writeFile(to, contents, { flag: "wx" });
     hashes[path] = sha(contents);
   }
-  // A deployment configuration is supplied separately after verifying live metadata.
-  await writeFile(join(target, "SHA256.json"), JSON.stringify({ original: activeHashes, candidate: hashes }, null, 2) + "\n", { flag: "wx" });
+  const from = { project_ref: metadata.project_ref, version: active.version, hosted_bundle_sha256: active.hosted_bundle_sha256 };
+  await writeFile(join(target, "SHA256.json"), JSON.stringify({ from, original: activeHashes, candidate: hashes }, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify(hashes));
 }
 

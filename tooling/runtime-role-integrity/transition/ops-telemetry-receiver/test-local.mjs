@@ -20,6 +20,7 @@ const decoder = { encoding: "utf8", windowsHide: true };
 const docker = (args, input) => execFileSync("docker", ["--context", "desktop-linux", ...args], { ...decoder, input }).trim();
 const psqlArgs = ["exec", "-i", container, "psql", "-X", "-qAt", "--set=ON_ERROR_STOP=1", "-U", "postgres", "-d", database];
 const sql = (statement) => docker(psqlArgs, statement);
+const applyMigration = (statement) => sql("begin;\n" + statement + "\ncommit;");
 const concurrentSql = (statement) => new Promise((resolve, reject) => {
   const child = execFile("docker", ["--context", "desktop-linux", ...psqlArgs], decoder, (error, stdout) =>
     error ? reject(error) : resolve(stdout.trim()));
@@ -40,6 +41,29 @@ const readSnapshot = async (file) => {
 const [snapshot, groupKey] = await Promise.all([
   readSnapshot("active-ops-catalog.json"), readSnapshot("active-dlq-helper.json"),
 ]);
+const evidence = JSON.parse(await readFile(new URL("./evidence.json", import.meta.url), "utf8"));
+const opsDirectory = new URL("../../../../apps/referidos-ops/supabase/", import.meta.url);
+const aggregateMigration = await readFile(new URL(
+  "migrations/20261128_000046_ops_telemetry_dlq_aggregate_and_rpc_security.sql", opsDirectory), "utf8");
+const fromHistory = async (path, names) => {
+  const source = (await readFile(new URL(path, opsDirectory), "utf8")).replaceAll("\r\n", "\n");
+  return names.map((name) => {
+    const pattern = new RegExp("^create or replace function public\\." + name + "\\([\\s\\S]*?\\n\\$\\$;", "gim");
+    const definitions = [...source.matchAll(pattern)];
+    assert.equal(definitions.length, 1, "Expected one historical definition for " + name);
+    return definitions[0][0];
+  });
+};
+const projectionWriters = [
+  "ops_telemetry_ingest_dlq_purge_groups_upsert_row",
+  "ops_telemetry_ingest_dlq_purge_groups_remove_row",
+];
+const projectionDefinitions = [
+  ...await fromHistory("migrations/20260414_000042_ops_telemetry_dlq_preview_aggregate.sql",
+    ["ops_telemetry_ingest_dlq_purge_bucket_date", ...projectionWriters]),
+  ...await fromHistory("migration-history/20260415_000043_ops_telemetry_dlq_metadata_only.sql",
+    [...projectionWriters, "trg_ops_telemetry_ingest_dlq_purge_groups_sync"]),
+];
 assert.equal(snapshot.server_version, "17.6");
 assert.equal(snapshot.tables.length, 6);
 assert.deepEqual(snapshot.telemetry_cron.map(({ name, owner, matches_expected }) => [name, owner, matches_expected]),
@@ -75,7 +99,12 @@ function reconstruct() {
       }
     }
   }
-  ddl.push(groupKey.definition + ";");
+  ddl.push(groupKey.definition + ";", ...projectionDefinitions);
+  for (const name of projectionWriters) {
+    for (const signature of Object.keys(evidence.active_sql).filter((signature) => signature.startsWith(name + "("))) {
+      ddl.push("grant execute on function public." + signature + " to anon, authenticated, service_role;");
+    }
+  }
   for (const routine of snapshot.functions) {
     assert.equal(routine.owner, "postgres");
     assert(routine.definition && hash(routine.definition) === routine.sha256, "Captured routine checksum changed");
@@ -217,6 +246,35 @@ async function edgeContract() {
   console.log("PASS Edge contract for three origins, authorization and mixed unresolved evidence");
 }
 
+async function projectionAndPanelAccess() {
+  sql(`insert into public.ops_telemetry_ingest_dlq
+    (source_project_ref,source_env_key,domain,reason,source_event_key,raw_event_size_bytes,payload_size_bytes)
+    values ('projection-fixture','dev','support','preexisting fixture','projection-dlq',120,45);`);
+  const prior = sql("select md5(jsonb_agg(d order by d.id)::text) from public.ops_telemetry_ingest_dlq d;");
+  applyMigration(aggregateMigration);
+  assert.equal(sql("select md5(jsonb_agg(d order by d.id)::text) from public.ops_telemetry_ingest_dlq d;"), prior);
+  // Reuse the regression for the aggregate against this captured schema, not the old fixture.
+  const tests = await readFile(new URL("../../../versioning/sql/ops-dlq-aggregate-and-rpc-security.test.sql", import.meta.url), "utf8");
+  sql(tests);
+  applyMigration(await readFile(new URL("./dlq-panel-acl.sql", import.meta.url), "utf8"));
+  for (const routine of activeReadRpcs) {
+    const name = quote("public." + routine.signature) + "::regprocedure";
+    assert.equal(sql("select encode(sha256(convert_to(pg_get_functiondef(" + name + "), 'UTF8')),'hex')," +
+      "has_function_privilege('anon'," + name + ",'EXECUTE')," +
+      "has_function_privilege('authenticated'," + name + ",'EXECUTE')," +
+      "has_function_privilege('service_role'," + name + ",'EXECUTE');"), routine.sha256 + "|f|f|t");
+  }
+  const reads = {
+    "summary_for_next_purge": "",
+    "groups_for_next_purge": "1",
+    "events_for_next_purge": "null, 1, 0",
+  };
+  for (const [name, args] of Object.entries(reads)) {
+    assert.match(sql(role + "select count(*) from public.ops_telemetry_ingest_dlq_" + name + "(" + args + ");"), /^[0-9]+$/);
+  }
+  console.log("PASS 000046 backfill and trigger, preserved DLQ rows and exclusive panel RPC ACL");
+}
+
 assert.match(docker(["context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"]), /^npipe:.*dockerDesktopLinuxEngine$/);
 let created = false;
 try {
@@ -236,12 +294,16 @@ try {
   }
 
   sql(reconstruct());
+  for (const [name, expected] of Object.entries(evidence.active_sql)) {
+    assert.equal(sql("select encode(sha256(convert_to(pg_get_functiondef(" +
+      quote("public." + name) + "::regprocedure), 'UTF8')), 'hex');"), expected, name);
+  }
   const originalResult = sql(role + "select r.status || '|' || position('ambiguous' in r.detail) from " +
     call(origins.dev, "dev", [sample("baseline-probe")]) + " r;");
   assert.match(originalResult, /^rejected\|[1-9][0-9]*$/);
   console.log("PASS active baseline reproduces the name conflict on PostgreSQL 17.6");
 
-  sql(await readFile(new URL("./receiver.sql", import.meta.url), "utf8"));
+  applyMigration(await readFile(new URL("./receiver.sql", import.meta.url), "utf8"));
   for (const routine of activeReadRpcs) {
     const key = "'public." + routine.signature + "'::regprocedure";
     const actual = sql("select encode(sha256(convert_to(pg_get_functiondef(" + key + "), 'UTF8')),'hex')," +
@@ -255,6 +317,7 @@ try {
   console.log("PASS PostgreSQL 17.6 behavior, ACL, preserved DLQ RPCs and retention");
   await concurrentBatches();
   await edgeContract();
+  await projectionAndPanelAccess();
 } finally {
   if (created) {
     assert.equal(docker(["inspect", "--format", "{{ index .Config.Labels \"" + label + "\" }}", container]), identity);

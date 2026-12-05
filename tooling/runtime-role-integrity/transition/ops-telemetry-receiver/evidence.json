@@ -13,6 +13,11 @@
     "ops_telemetry_ingest_dlq_events_for_next_purge(text,integer,integer)": "21c0831b556b332a9ee6c0ba062477b9f722623e19bcdaec927740b92d28f6a7",
     "ops_telemetry_ingest_dlq_group_key(text,text,text,text)": "071502b9ded270f08b54319de893a45e76b7a57a6dbee4b72d87983346fd01ef",
     "ops_telemetry_ingest_dlq_groups_for_next_purge(integer)": "2ff00c812acdecd038c50122d31a4369acb33cf4049381b15864f105f90dd03e",
+    "ops_telemetry_ingest_dlq_purge_bucket_date(timestamp with time zone)": "e61b0e29135bc7dd54edeb47f6496d1e15c2d7dbbfb228c486c7334a2e42333b",
+    "ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamp with time zone,integer,integer)": "b951fcd52c33d1e93cd7f17aa668e0fad60c1652956b43f9d8e2677fc70b375a",
+    "ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamp with time zone)": "9c0f835b9a6ea175c0fc2889f9fc0eae8fdecfe9433fcdd0fa65285c7bb5018e",
+    "ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamp with time zone,timestamp with time zone,integer,integer)": "5be6f9874b58f57a140710e4220e4d62d30b497be592e92a3e85c1ffd492684d",
+    "ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamp with time zone,timestamp with time zone)": "388c0a1e027503908df23edaaf2bec5889b44c988afee4dba172e452d9fc91d7",
     "ops_telemetry_ingest_dlq_summary_for_next_purge()": "60ed51f7323d6b2908c7ce7d19e7e0d36d81d7eae5d568ddb327e3f388b7afc0",
     "ops_telemetry_key_expires_at(text,text,timestamp with time zone)": "8793b8f2afe438c2f684e31cad661e1fab478ca7a93fddb9e75b9ef9974891e0",
     "ops_telemetry_next_purge_at(timestamp with time zone)": "d206f6a4f7fa251f70fb0a89ddfbba51b2adcb8491bc145b1c59175cf6e45c4f",
@@ -23,25 +28,133 @@
     "trg_ops_telemetry_events_cold_expiry()": "aa523c28dfa32bdcffa4338e841399c5e640c90a124b7e90b379bb45e92382ed",
     "trg_ops_telemetry_events_hot_expiry()": "7a0876f59168fa51577396fdcc347f20544910a206918e364520c77f8d7d8b85",
     "trg_ops_telemetry_ingest_dlq_expiry()": "182594d43c84ed12b0951e74dae13af23310740998db988a0c1c51e3c364584d",
+    "trg_ops_telemetry_ingest_dlq_purge_groups_sync()": "b73d3b0d2b7ddf55156961fc2737dc0050ca64d3ee554fd383f7bbed4714168b",
     "trg_ops_telemetry_ingested_keys_expiry()": "785faded732e4ff92b2e7305c06b8b620486403a15b86d481dec90fe736d33da"
   },
   "active_edge": {
     "slug": "ops-telemetry-ingest",
     "entry_sha256": "6a03945a8411f12b891f26a43cc63282e6880fc85d98b1a48b4fb9988a2ea693",
     "dependency_sha256": "36b19e77d39439650f889b13846e99282aff0d830eea4f6b380c8b260b32c992",
-    "version": null,
-    "verify_jwt": null,
-    "hosted_bundle_sha256": null,
-    "dev_admission": "pending"
+    "version": 34,
+    "verify_jwt": false,
+    "hosted_bundle_sha256": "2cfed2255df046779bb68a6dbdaac67bc53706ea33c27822f3bad54a62f3ba41",
+    "status": "ACTIVE",
+    "import_map": false,
+    "updated_at": "2026-02-18T01:10:09.236Z",
+    "admission": {
+      "allowed_known_origins": [
+        "dev",
+        "prod",
+        "staging"
+      ],
+      "proof": "exact_metadata_digest_match_using_public_refs",
+      "shared_token_configured_and_nonempty": true,
+      "custom_batch_limit_configured": true,
+      "end_to_end_credentials_verified": false
+    }
   },
   "migration_000046": {
-    "history": "pending",
+    "history": "not_registered",
+    "version": "20261128",
+    "observed_at": "2026-12-05 20:03:44.367708+00",
+    "file_sha256": "f1e7a727feef167b7c32c3b22cc00495a83aedab7fc75464bf2002ccb01660e6",
     "protections_effective_at_capture": false
   },
   "candidate": {
-    "sql_sha256": "5218ad2d0577061a0551975d4410fdfd03d0e0b24ffe4af1d09d202a0ea7b6d9",
+    "sql_sha256": "371237d888825c904d1b443b21c4f79802bf716006db3d7d147ca5a350416ea2",
     "edge_entry_sha256": "b68097948936b9b2a31f5bb59e1469c16246d90e82d7e15e2de02b92b5f847c6",
-    "local_deno_bundle_sha256": "a143070390b123a648ee5b592ed94380e1777d54dd0a056d261df99e2ce5973b"
+    "local_deno_bundle_sha256": "c5db65717ada23368e12bc82f98c7c7770a4c24f9dcf80843d154fd1e780bdef",
+    "dlq_panel_acl_sha256": "738b8a8b5d1dacaf9c2cee03eb512daeab2fe3462e5835de960c7e9d06f9256c",
+    "edge_config_sha256": "f4cb7a5a4fed4abe82d5c8d6498a671c47d68f9ab134e763f1a30d1d5bd56905"
   },
-  "test_image": "docker.io/library/postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929"
+  "test_image": "docker.io/library/postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929",
+  "dlq_acl_observed": {
+    "observed_at": "2026-12-05 20:03:46.014054+00",
+    "reader": "supabase_read_only_user",
+    "read_only": "on",
+    "triggers": [
+      {
+        "enabled": "O",
+        "name": "trg_ops_telemetry_ingest_dlq_expiry",
+        "routine": "trg_ops_telemetry_ingest_dlq_expiry()"
+      },
+      {
+        "enabled": "O",
+        "name": "trg_ops_telemetry_ingest_dlq_touch_updated_at",
+        "routine": "touch_updated_at()"
+      }
+    ],
+    "functions": [
+      {
+        "signature": "ops_telemetry_ingest_dlq_events_for_next_purge(text,integer,integer)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_group_key(text,text,text,text)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_groups_for_next_purge(integer)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_purge_bucket_date(timestamp with time zone)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamp with time zone)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_purge_groups_remove_row(text,text,text,text,timestamp with time zone,integer,integer)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamp with time zone,timestamp with time zone)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_purge_groups_upsert_row(text,text,text,text,timestamp with time zone,timestamp with time zone,integer,integer)",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "ops_telemetry_ingest_dlq_summary_for_next_purge()",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      {
+        "signature": "trg_ops_telemetry_ingest_dlq_purge_groups_sync()",
+        "public": true,
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      }
+    ]
+  }
 }
