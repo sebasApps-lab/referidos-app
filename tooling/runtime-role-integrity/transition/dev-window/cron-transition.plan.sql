@@ -8,11 +8,25 @@ set local statement_timeout = '10s';
 do $$
 declare
   operation text := 'review';
+  plan record;
   spec record;
   actual cron.job%rowtype;
-  expected_active boolean;
+  outbox_held boolean;
 begin
-  if operation not in ('pause', 'restore-dispatch', 'restore-retention', 'rehold-dispatch') then
+  select * into plan
+  from (values
+    ('pause',                       array[1,5,6,7], array[1,5,6,7], false, false),
+    ('restore-dispatch',            array[]::integer[], array[5,7], true,  false),
+    ('restore-retention',           array[5,7],     array[1,6],     true,  false),
+    ('rehold-dispatch',              array[5,7],     array[5,7],     false, false),
+    ('pause-outbox',                array[1,5,6,7], array[5,6],     false, false),
+    ('pause-integral',              array[1,7],     array[1,7],     false, true),
+    ('restore-integral-dispatch',   array[]::integer[], array[7],   true,  true),
+    ('restore-integral-retention',  array[7],       array[1],       true,  true),
+    ('rehold-integral-dispatch',    array[7],       array[7],       false, true)
+  ) as modes(name, active_before, change_ids, next_active, requires_hold)
+  where modes.name = operation;
+  if not found then
     raise exception 'Cron transition requires an approved mode';
   end if;
   if current_database() <> 'postgres'
@@ -28,6 +42,15 @@ begin
     raise exception 'Visible DEV job inventory changed';
   end if;
 
+  select exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.ops_sync_outbox'::regclass
+      and conname = 'ops_sync_outbox_containment_ineligible'
+  ) into outbox_held;
+  if outbox_held is distinct from plan.requires_hold then
+    raise exception 'Cron transition conflicts with outbox containment';
+  end if;
+
   for spec in
     select * from (values
       (1, 'support_cleanup_daily', '0 3 * * *', '8b3705118a2f3eae49e1b9b50bbac972'),
@@ -37,41 +60,28 @@ begin
     ) as v(jobid, jobname, schedule, command_fingerprint)
   loop
     select * into strict actual from cron.job where jobid = spec.jobid;
-    expected_active := operation = 'pause'
-      or (operation in ('restore-retention', 'rehold-dispatch') and spec.jobid in (5, 7));
     if actual.jobname is distinct from spec.jobname
        or actual.schedule is distinct from spec.schedule
        or actual.database is distinct from 'postgres'
        or actual.username is distinct from 'postgres'
        or pg_catalog.md5(actual.command) is distinct from spec.command_fingerprint
-       or actual.active is distinct from expected_active then
+       or actual.active is distinct from (spec.jobid = any(plan.active_before)) then
       raise exception 'Cron state changed for job %', spec.jobid;
     end if;
   end loop;
 
   if exists (
     select 1 from cron.job_run_details
-    where jobid in (1, 5, 6, 7) and status not in ('succeeded', 'failed')
+    where jobid = any(plan.change_ids)
+      and (status is null or status not in ('succeeded', 'failed'))
   ) then
     raise exception 'A scoped job is still running or has an unknown result';
   end if;
 
-  case operation
-    when 'pause' then
-      perform cron.alter_job(job_id := 1, active := false);
-      perform cron.alter_job(job_id := 5, active := false);
-      perform cron.alter_job(job_id := 6, active := false);
-      perform cron.alter_job(job_id := 7, active := false);
-    when 'restore-dispatch' then
-      perform cron.alter_job(job_id := 5, active := true);
-      perform cron.alter_job(job_id := 7, active := true);
-    when 'restore-retention' then
-      perform cron.alter_job(job_id := 1, active := true);
-      perform cron.alter_job(job_id := 6, active := true);
-    when 'rehold-dispatch' then
-      perform cron.alter_job(job_id := 5, active := false);
-      perform cron.alter_job(job_id := 7, active := false);
-  end case;
+  for spec in select unnest(plan.change_ids) as jobid
+  loop
+    perform cron.alter_job(job_id := spec.jobid, active := plan.next_active);
+  end loop;
 end
 $$;
 

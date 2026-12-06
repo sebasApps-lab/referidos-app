@@ -1,5 +1,8 @@
-[CmdletBinding()]
-param([switch]$OutboxOnly)
+[CmdletBinding(DefaultParameterSetName = 'Runtime')]
+param(
+    [Parameter(ParameterSetName = 'Outbox')][switch]$OutboxOnly,
+    [Parameter(ParameterSetName = 'Containment', Mandatory)][string]$ContainmentPackage
+)
 
 $ErrorActionPreference = 'Stop'
 $fixtureDirectory = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\', '/')
@@ -51,8 +54,17 @@ try {
     $listener.Stop()
 }
 
-function Invoke-LocalPsql([string]$Database, [string[]]$Arguments) {
+function Invoke-LocalPsql([string]$Database, [string[]]$Arguments, [string]$ExpectedError) {
     $connection = "host=127.0.0.1 hostaddr=127.0.0.1 port=$port dbname=$Database user=postgres sslmode=disable gssencmode=disable connect_timeout=5"
+    if ($ExpectedError) {
+        $ErrorActionPreference = 'Continue'
+        $detail = & $psql -X -w -q --set=ON_ERROR_STOP=1 --dbname $connection @Arguments 2>&1 |
+            ForEach-Object { $_.ToString() }
+        if ($LASTEXITCODE -eq 0 -or ($detail -join "`n") -notlike "*$ExpectedError*") {
+            throw "psql did not report the expected rollback: $ExpectedError"
+        }
+        return
+    }
     $lines = & $psql -X -w -q --set=ON_ERROR_STOP=1 --dbname $connection @Arguments
     if ($LASTEXITCODE -ne 0) { throw "psql failed in $Database with exit code $LASTEXITCODE" }
     $lines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
@@ -81,9 +93,7 @@ try {
         throw 'Server data directory does not match the generated isolated cluster.'
     }
 
-    if ($OutboxOnly) {
-        $database = 'runtime_outbox_fixture'
-        Invoke-LocalPsql 'postgres' @('-c', "CREATE DATABASE $database TEMPLATE template0")
+    if ($OutboxOnly -or $ContainmentPackage) {
         $legacy = Get-Content -Raw -LiteralPath (Join-Path $runtimeMigrations '20260301_000022_ops_telemetry_outbox_sync.sql')
         $first = $legacy.IndexOf('create table if not exists public.ops_sync_outbox')
         $last = $legacy.IndexOf('drop policy if exists ops_sync_outbox_select_support_admin')
@@ -91,6 +101,65 @@ try {
         $projection = Join-Path $runDirectory 'legacy-outbox.sql'
         [IO.File]::WriteAllText($projection, $legacy.Substring($first, $last - $first))
         $config = Join-Path $runtimeMigrations '20260302_000023_ops_sync_runtime_config_helper.sql'
+    }
+
+    if ($ContainmentPackage) {
+        $package = (Resolve-Path -LiteralPath $ContainmentPackage).ProviderPath
+        $plan = Get-Content -Raw -LiteralPath (Join-Path $package 'SHA256.json') | ConvertFrom-Json
+        $bodyPath = Join-Path $package 'containment.sql'
+        foreach ($entry in $plan.files.PSObject.Properties) {
+            if ((Get-FileHash -LiteralPath (Join-Path $package $entry.Name)).Hash -ne $entry.Value) {
+                throw "Prepared containment package changed: $($entry.Name)"
+            }
+        }
+        if ((Get-FileHash -LiteralPath $patch).Hash -ne $plan.authoritySha256) { throw 'Unexpected authority SQL' }
+
+        Invoke-LocalPsql 'postgres' @('-c', 'CREATE DATABASE runtime_role_fixture_dev TEMPLATE template0')
+        Invoke-LocalPsql 'runtime_role_fixture_dev' ($fixtureArguments + @('-v', 'legacy_dev=true', '-f', $fixture))
+        # Switch names inside the disposable cluster so the exact cron guard is tested.
+        Invoke-LocalPsql 'template1' @('-c', 'ALTER DATABASE postgres RENAME TO fixture_control',
+            '-c', 'ALTER DATABASE runtime_role_fixture_dev RENAME TO postgres')
+        $window = Join-Path $fixtureDirectory '../transition/dev-window'
+        $setup = Join-Path $window 'outbox-containment.fixture.sql'
+        $test = Join-Path $window 'outbox-containment.test.sql'
+        Invoke-LocalPsql 'postgres' @('-v', "legacy_outbox=$($projection.Replace('\','/'))",
+            '-v', "legacy_config=$($config.Replace('\','/'))", '-f', $setup)
+        $sessionSettings = @('-c', "SET cron.timezone = 'GMT'; SET cron.log_run = 'on'")
+        Invoke-LocalPsql 'postgres' ($sessionSettings + @('-f', $bodyPath)) 'unexpected effective outbox RPC ACL'
+        Invoke-LocalPsql 'postgres' @('-c', "SELECT testkit.assert_true((SELECT bool_and(active) FROM cron.job)
+            AND NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.ops_sync_outbox'::regclass
+            AND attname = 'dispatch_eligible'), 'cron and outbox changes rolled back together')",
+            '-c', 'REVOKE fixture_outbox_grant FROM authenticated')
+        $planFile = Join-Path $window 'cron-transition.plan.sql'
+        $forbidden = Join-Path $runDirectory 'forbidden-restore.sql'
+        $restore = (Get-Content -Raw -LiteralPath $planFile).Replace("'review';", "'restore-dispatch';")
+        [IO.File]::WriteAllText($forbidden, $restore)
+        Invoke-LocalPsql 'postgres' ($sessionSettings + @('-f', $bodyPath,
+            '-f', (Join-Path $package 'cron/pause-integral.sql')))
+        Invoke-LocalPsql 'postgres' ($sessionSettings + @('-f', $forbidden)) 'Cron transition conflicts with outbox containment'
+        $versionedAuthority = Join-Path $package 'authority-migration/20261202000001_runtime_usuario_authority.sql'
+        Invoke-LocalPsql 'postgres' @('--single-transaction', '-f', $versionedAuthority)
+        Invoke-LocalPsql 'postgres' ($sessionSettings + @(
+            '-f', (Join-Path $package 'cron/restore-integral-dispatch.sql'),
+            '-f', (Join-Path $package 'cron/restore-integral-retention.sql'), '-f', $test))
+        $reports = @('--csv', '-c', 'BEGIN READ ONLY')
+        $hold = Invoke-LocalPsql 'postgres' ($reports + @('-f',
+            (Join-Path $window 'inventory/outbox-containment.read-only.sql'), '-c', 'COMMIT')) | ConvertFrom-Csv
+        $capacity = Invoke-LocalPsql 'postgres' ($reports + @('-f',
+            (Join-Path $window 'inventory/outbox-capacity.read-only.sql'), '-c', 'COMMIT')) | ConvertFrom-Csv
+        if ($hold.read_only -ne 'on' -or $hold.eligible_rows -ne '0' -or
+            $hold.cold_trigger_inert -ne 't' -or $hold.eligibility_default -ne 'false' -or
+            $capacity.read_only -ne 'on' -or $capacity.retained_rows -ne '6' -or
+            [long]$capacity.outbox_total_bytes -le 0) {
+            throw 'Unexpected results from the containment or capacity preflight reports'
+        }
+        'PASS read-only containment and capacity reports'
+        return
+    }
+
+    if ($OutboxOnly) {
+        $database = 'runtime_outbox_fixture'
+        Invoke-LocalPsql 'postgres' @('-c', "CREATE DATABASE $database TEMPLATE template0")
         $outboxDirectory = Join-Path $fixtureDirectory '../transition/outbox-retry'
         $outboxTest = Join-Path $outboxDirectory 'outbox-safeguards.test.sql'
         Invoke-LocalPsql $database @('-v', "legacy_outbox=$($projection.Replace('\','/'))",

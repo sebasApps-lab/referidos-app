@@ -2,6 +2,8 @@
 
 **GO para solicitar el preflight de lectura. NO-GO para activar el despacho.** Base aprobada `c4ffdafd31e4ee0cf33c074d0a5b529c72cda6d2`. DEV es `btvrtxdizqsqrzdsgvsj` y Referidos OPS es `ymhaveuksdzlfuecvkmx`. [Mapa de proyectos](../../../../docs/referidos-system/entornos-y-secrets.md)
 
+La contención independiente puede quedar instalada durante la ventana integral de roles. En ese caso, partir del catálogo posterior de DEV y conservar el `hold`, la restricción de elegibilidad y los triggers de protección. La reanudación futura requiere autorizar por separado su retirada y el cambio de la RPC fría inerte una vez acreditada la vía de máquina. Las filas anteriores a la reanudación seguirán retenidas por el protocolo protegido. [Contención y ventana integral](../dev-window/held-outbox.md)
+
 ## Autorización independiente
 
 | Entrada | Evidencia | Decisión para el corte |
